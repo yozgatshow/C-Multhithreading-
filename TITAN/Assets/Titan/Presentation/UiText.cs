@@ -43,6 +43,7 @@ namespace Titan.Presentation
         TorqueNeeded,
         TorqueNeededLevel,
         TorqueAvailable,
+        NoLoadSpeed,
         CentreOfMassDistance,
         Inertia,
         Estimated,

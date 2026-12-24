@@ -47,6 +47,7 @@ namespace Titan.Presentation
                 [UiText.TorqueNeeded] = ("Bu açıda gereken tork", "Torque needed at this angle"),
                 [UiText.TorqueNeededLevel] = ("Yatayda gereken tork", "Torque needed when level"),
                 [UiText.TorqueAvailable] = ("Eklemde en büyük tork", "Largest torque at the joint"),
+                [UiText.NoLoadSpeed] = ("Eklemin boştaki hızı", "No-load speed of the joint"),
                 [UiText.CentreOfMassDistance] = ("Ağırlık merkezi uzaklığı", "Distance of centre of mass"),
                 [UiText.Inertia] = ("Eylemsizlik momenti", "Moment of inertia"),
                 [UiText.Estimated] = ("Denetleyici tahmini", "Controller estimate"),

@@ -1,6 +1,7 @@
 using Titan.Core;
 using Titan.Presentation;
 using Titan.Simulation.Design;
+using Titan.Simulation.Electrical;
 using Titan.Simulation.Mechanics;
 using Titan.Simulation.Session;
 using UnityEngine.UIElements;
@@ -33,6 +34,7 @@ namespace Titan.Runtime
         private readonly Label _torqueNeededLevel;
         private readonly Label _torqueNeeded;
         private readonly Label _torqueAvailable;
+        private readonly Label _noLoadSpeed;
         private readonly Label _centreOfMassDistance;
         private readonly Label _inertia;
 
@@ -59,6 +61,7 @@ namespace Titan.Runtime
             _torqueNeededLevel = root.Q<Label>("torque-needed-level");
             _torqueNeeded = root.Q<Label>("torque-needed");
             _torqueAvailable = root.Q<Label>("torque-available");
+            _noLoadSpeed = root.Q<Label>("no-load-speed");
             _centreOfMassDistance = root.Q<Label>("centre-of-mass-distance");
             _inertia = root.Q<Label>("inertia");
 
@@ -71,8 +74,10 @@ namespace Titan.Runtime
         public void ShowDesign(ArmDesign design)
         {
             SingleAxisArm arm = design.CreateArm();
+            GearedMotor drive = design.CreateDrive();
             _torqueNeededLevel.text = NumberText.Of(arm.HorizontalGravityTorque, 4);
-            _torqueAvailable.text = NumberText.Of(design.CreateDrive().PeakJointTorque, 2);
+            _torqueAvailable.text = NumberText.Of(drive.PeakJointTorque, 2);
+            _noLoadSpeed.text = NumberText.Of(Units.RadiansToDegrees(drive.NoLoadJointSpeed), 1);
             _centreOfMassDistance.text = NumberText.Of(arm.CentreOfMassDistance, 3);
             _inertia.text = NumberText.Of(arm.Inertia, 4);
         }

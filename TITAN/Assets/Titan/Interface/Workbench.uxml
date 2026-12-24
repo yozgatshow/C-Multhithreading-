@@ -70,6 +70,7 @@
                 <ui:VisualElement class="readout"><ui:Label text="#TorqueNeededLevel" class="readout__name" /><ui:Label name="torque-needed-level" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
                 <ui:VisualElement class="readout"><ui:Label text="#TorqueNeeded" class="readout__name" /><ui:Label name="torque-needed" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
                 <ui:VisualElement class="readout"><ui:Label text="#TorqueAvailable" class="readout__name" /><ui:Label name="torque-available" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#NoLoadSpeed" class="readout__name" /><ui:Label name="no-load-speed" class="readout__value" /><ui:Label text="°/s" class="readout__unit" /></ui:VisualElement>
                 <ui:VisualElement class="readout"><ui:Label text="#CentreOfMassDistance" class="readout__name" /><ui:Label name="centre-of-mass-distance" class="readout__value" /><ui:Label text="m" class="readout__unit" /></ui:VisualElement>
                 <ui:VisualElement class="readout"><ui:Label text="#Inertia" class="readout__name" /><ui:Label name="inertia" class="readout__value" /><ui:Label text="kg·m²" class="readout__unit" /></ui:VisualElement>
 
