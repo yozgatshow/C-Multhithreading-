@@ -1,0 +1,16 @@
+{
+    "name": "Titan.Geometry",
+    "rootNamespace": "Titan.Geometry",
+    "references": [
+        "Titan.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

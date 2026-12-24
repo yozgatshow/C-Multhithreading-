@@ -227,7 +227,7 @@ namespace Titan.Tests.Emulation
             {
                 var watch = Stopwatch.StartNew();
                 ReferenceRig.Run(simulation, 1.0);
-                TestContext.Progress.WriteLine($"simulated second {second}: {watch.Elapsed.TotalMilliseconds:F0} µs per step");
+                TestContext.WriteLine($"simulated second {second}: {watch.Elapsed.TotalMilliseconds:F0} µs per step");
             }
         }
 

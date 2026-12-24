@@ -15,7 +15,7 @@ namespace Titan.Simulation.Design
         /// <summary>Cross-section of the beam, m.</summary>
         public const double BeamHeight = 0.04;
 
-        public const double BeamDepth = 0.04;
+        public const double BeamDepth = 0.03;
 
         /// <summary>Axial length of the steel payload disc, m.</summary>
         public const double PayloadThickness = 0.04;

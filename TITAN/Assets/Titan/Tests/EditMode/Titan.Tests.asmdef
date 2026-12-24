@@ -1,0 +1,27 @@
+{
+    "name": "Titan.Tests",
+    "rootNamespace": "Titan.Tests",
+    "references": [
+        "Titan.Core",
+        "Titan.Simulation",
+        "Titan.Emulation",
+        "Titan.Geometry",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
