@@ -101,9 +101,11 @@ svg .solid {
   grid-template: "stage" minmax(0, 1fr) "status" auto "sheet" auto "transport" auto / minmax(0, 1fr);
 }
 
+/* The picture also fills the padding, which lies under the bar of an app or the camera of the phone. main.js reads it from here. */
 .stage {
   position: relative;
   grid-area: stage;
+  padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
   background: #35393c;
 }
 
@@ -159,14 +161,13 @@ svg .solid {
   text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
 }
 
-
 .menu {
   position: absolute;
   z-index: 1;
   top: calc(env(safe-area-inset-top) + 50px);
   right: 12px;
   width: 200px;
-  max-height: calc(100vh - 60px);
+  max-height: calc(100dvh - env(safe-area-inset-top) - 60px);
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -217,33 +218,35 @@ svg .solid {
   background: var(--accent-dark);
 }
 
-.captions {
+.caption {
   position: absolute;
-  inset: auto 12px 10px;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 13px;
-  text-align: center;
-  pointer-events: none;
-}
-
-.captions p {
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
   padding: 4px 10px;
   border-radius: 4px;
   background: rgb(21 24 27 / 78%);
+  font-size: 13px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .slow {
+  bottom: 10px;
   color: var(--overloaded);
 }
 
-/* Goes after the first gesture, or by itself after a while, because it covers the arm on small screens. */
+/* On the wall above the arm. A lifted arm needs that place, so the hint goes once something moves, or by itself after a while. */
+.hint {
+  top: calc(env(safe-area-inset-top) + 52px);
+}
+
 .app:not([inert]) .hint {
   animation: leave 0.4s 9s forwards;
 }
 
-.app.is-explored:not([inert]) .hint {
+.app:is(.is-explored, .is-playing):not([inert]) .hint {
   animation-delay: 0s;
 }
 
@@ -711,7 +714,7 @@ dl + .note {
   }
 
   .tabs {
-    padding-right: calc(var(--right) - 16px);
+    padding-right: env(safe-area-inset-right);
     border-top: 0;
   }
 

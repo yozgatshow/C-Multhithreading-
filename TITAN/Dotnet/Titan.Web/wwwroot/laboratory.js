@@ -54,6 +54,20 @@ function useSmoothnessInAlpha(material, [least, most]) {
   material.customProgramCacheKey = () => material.name;
 }
 
+/**
+ * Fits the lens to the canvas. What the camera looks at appears in the middle of the part that can be seen.
+ * @param canvas Width and height, and how much of it lies under an app's bar (top) or the phone's own camera (left), px.
+ * @returns Slope between the lines of sight of neighbouring pixels in the middle.
+ */
+export function fitLens(camera, { width, height, left, top }) {
+  const visibleWidth = width - left;
+  const visibleHeight = height - top;
+  const slopePerPixel = (2 * Math.tan(0.5 * Laboratory.fieldOfView)) / Math.min(visibleWidth, visibleHeight);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.5 * visibleHeight * slopePerPixel));
+  camera.setViewOffset(visibleWidth, visibleHeight, -left, -top, width, height);
+  return slopePerPixel;
+}
+
 /** The laboratory in 3D. It shows the state of the workbench and never changes it. */
 export class Laboratory {
   /** Of the narrower side of the picture, rad. The same lens as in the desktop version. */
@@ -264,14 +278,11 @@ export class Laboratory {
     this.isDirty = true;
   }
 
-  /** @param width Size of the canvas on the page, px. */
-  resize(width, height, pixelRatio) {
+  /** @param canvas As for fitLens. */
+  resize(canvas, pixelRatio) {
     this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(width, height, false);
-    this.slopePerPixel = (2 * Math.tan(0.5 * Laboratory.fieldOfView)) / Math.min(width, height);
-    this.camera.aspect = width / height;
-    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.5 * height * this.slopePerPixel));
-    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(canvas.width, canvas.height, false);
+    this.slopePerPixel = fitLens(this.camera, canvas);
     this.isDirty = true;
   }
 

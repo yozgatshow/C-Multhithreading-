@@ -13,6 +13,7 @@ const TYPES = {
 };
 
 const PHONE = { width: 390, height: 664 };
+const UNCOVERED = { top: 0, right: 0, bottom: 0, left: 0 };
 
 let server;
 let browser;
@@ -41,10 +42,12 @@ after(async () => {
 /**
  * Opens the page on a phone and gives it to the test. Any error in the page fails the test. Without a graphics card one picture takes about
  * a second, so nothing is drawn unless the test looks at it.
+ * @param covered Edges of the screen that lie under an app's bar or the phone's camera, px.
  */
-async function onPhone(run, { viewport = PHONE, isDrawn = false } = {}) {
+async function onPhone(run, { viewport = PHONE, covered = UNCOVERED, isDrawn = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'tr-TR' });
   const page = await context.newPage();
+  await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: covered });
   if (!isDrawn) {
     await page.addInitScript(() => {
       WebGL2RenderingContext.prototype.drawElements = () => {};
@@ -118,7 +121,19 @@ const obstacles = {
   'when the connection breaks off': page => page.route('**/Titan.Simulation.wasm', route => route.abort()),
 };
 
-const screens = [[360, 560], [375, 553], [390, 664], [430, 739], [667, 331], [844, 340], [932, 380], [820, 1100]];
+const screens = {
+  'a small phone': [360, 560],
+  'an iPhone SE': [375, 553],
+  'an iPhone': [390, 664],
+  'a large iPhone': [430, 739],
+  'an iPhone SE on its side': [667, 331],
+  'an iPhone on its side': [844, 340],
+  'a large iPhone on its side': [932, 380],
+  'an iPad': [820, 1100],
+  // The Claude app draws the page under its own bar.
+  'an iPhone in the Claude app': [390, 844, { top: 103, right: 0, bottom: 34, left: 0 }],
+  'an iPhone in the Claude app, on its side': [844, 390, { top: 44, right: 59, bottom: 21, left: 59 }],
+};
 
 describe('phone', { concurrency: 4 }, () => {
   for (const { preset, name, condition, angle, torque } of experiments) {
@@ -232,19 +247,36 @@ describe('phone', { concurrency: 4 }, () => {
     });
   }
 
-  for (const [width, height] of screens) {
-    test(`no text is cut off on ${width}×${height}, in either language`, () => onPhone(async page => {
+  test('the camera looks at the middle of what the phone leaves visible', () => onPhone(async page => {
+    const seen = await page.evaluate(async () => {
+      const { PerspectiveCamera, Vector3 } = await import('./lib/three.module.min.js');
+      const { fitLens } = await import('./laboratory.js');
+      const camera = new PerspectiveCamera();
+      const slopePerPixel = fitLens(camera, { width: 440, height: 400, left: 40, top: 100 });
+      const toPixels = (right, up) => {
+        const { x, y } = new Vector3(right, up, -1).project(camera);
+        return [220 * (1 + x), 200 * (1 - y)].map(Math.round);
+      };
+      const halfAngle = (17.5 / 180) * Math.PI;
+      return { middle: toPixels(0, 0), top: toPixels(0, Math.tan(halfAngle)), nearby: toPixels(20 * slopePerPixel, 0) };
+    });
+    // 400 × 300 px are visible, and 35° fit into the narrower side.
+    assert.deepEqual(seen, { middle: [240, 250], top: [240, 100], nearby: [260, 250] });
+  }));
+
+  for (const [name, [width, height, covered = UNCOVERED]] of Object.entries(screens)) {
+    test(`no text is cut off on ${name}, in either language`, () => onPhone(async page => {
       for (const language of ['Turkish', 'English']) {
         await tap(page, '#view-button');
         await tap(page, `[data-language="${language}"]`);
-        assert.deepEqual(await findCutTexts(page), [], `${language} menu`);
+        assert.deepEqual(await findCutTexts(page, covered), [], `${language} menu`);
         await tap(page, '#view-button');
         for (const tab of ['experiments', 'settings', 'charts', 'readings']) {
           await tap(page, `#tab-${tab}`);
-          assert.deepEqual(await findCutTexts(page), [], `${language} ${tab}`);
+          assert.deepEqual(await findCutTexts(page, covered), [], `${language} ${tab}`);
         }
       }
-    }, { viewport: { width, height } }));
+    }, { viewport: { width, height }, covered }));
   }
 });
 
@@ -274,9 +306,9 @@ test('the picture comes back after the phone has taken the graphics memory away'
   assert.ok(complete.equals(await takePicture()));
 }, { isDrawn: true }));
 
-/** Texts that do not fit into their box or reach over the side of the screen. */
-function findCutTexts(page) {
-  return page.evaluate(() => {
+/** Texts that do not fit into their box or reach into a covered edge of the screen. */
+function findCutTexts(page, covered) {
+  return page.evaluate(({ top, right, bottom, left }) => {
     const texts = document.createTreeWalker(document.querySelector('.app'), NodeFilter.SHOW_TEXT);
     const cut = [];
     while (texts.nextNode()) {
@@ -287,11 +319,13 @@ function findCutTexts(page) {
         range.selectNodeContents(text);
         const inside = range.getBoundingClientRect();
         const outside = box.getBoundingClientRect();
-        if (inside.left < Math.max(0, outside.left) - 1 || inside.right > Math.min(window.innerWidth, outside.right) + 1) {
+        const isCutSideways = inside.left < Math.max(left, outside.left) - 1 || inside.right > Math.min(innerWidth - right, outside.right) + 1;
+        const isCovered = !box.closest('.panel, .menu') && (inside.top < top - 1 || inside.bottom > innerHeight - bottom + 1);
+        if (isCutSideways || isCovered) {
           cut.push(text.data.trim());
         }
       }
     }
     return cut;
-  });
+  }, covered);
 }

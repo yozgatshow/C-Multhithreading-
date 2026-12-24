@@ -16,7 +16,15 @@ async function start() {
   const resolution = new Resolution();
 
   const stage = app.querySelector('.stage');
-  const fit = () => laboratory.resize(stage.clientWidth, stage.clientHeight, resolution.pixelRatio);
+  const fit = () => {
+    const covered = getComputedStyle(stage);
+    laboratory.resize({
+      width: stage.clientWidth,
+      height: stage.clientHeight,
+      left: parseFloat(covered.paddingLeft),
+      top: parseFloat(covered.paddingTop),
+    }, resolution.pixelRatio);
+  };
   new ResizeObserver(fit).observe(stage);
   fit();
 
