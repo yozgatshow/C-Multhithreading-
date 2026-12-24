@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+    <!-- The same experiments run on Unity's articulation bodies as Play Mode tests. -->
+    <Compile Include="$(TitanAssets)Tests/PlayMode/JointPlantTests.cs" />
     <ProjectReference Include="../Titan.Simulation/Titan.Simulation.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />

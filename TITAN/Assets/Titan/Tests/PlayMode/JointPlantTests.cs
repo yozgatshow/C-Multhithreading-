@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using NUnit.Framework;
 using Titan.Core;
 using Titan.Simulation.Control;
@@ -7,53 +6,51 @@ using Titan.Simulation.Design;
 using Titan.Simulation.Mechanics;
 using Titan.Simulation.Session;
 
-namespace Titan.PhysX.Tests
+namespace Titan.Tests
 {
     /// <summary>
-    /// The V0.1 experiments on the solver family Unity uses, compared with closed-form results. A pass means that the modelling
-    /// choices hold in PhysX 4.1; the Play Mode tests repeat the same checks inside Unity.
+    /// The V0.1 experiments on a joint that PhysX moves, compared with closed-form results. The Play Mode tests run them on the
+    /// articulation in Unity. Dotnet/Titan.PhysX.Tests compiles the same file and runs them on PhysX 4.1 without Unity.
     /// </summary>
-    [Category("PhysX")]
-    public sealed class PhysXCrossCheckTests
+    public abstract class JointPlantTests
     {
-        private const double TimeStep = 0.001;
+        protected const double TimeStep = 0.001;
 
-        [OneTimeSetUp]
-        public void RequireLibrary() => PhysXArmPlant.RequireLibrary();
+        /// <summary>Builds the mechanism of a design. It replaces the previous one.</summary>
+        protected abstract IJointPlant Build(ArmDesign design);
 
         [Test]
         public void SmallOscillation_HasTheCalculatedPeriod()
         {
-            using (var plant = new PhysXArmPlant(ArmDesign.Default))
+            const double Amplitude = 0.02;
+            double expected = ArmDesign.Default.CreateArm().SmallOscillationPeriod;
+            IJointPlant plant = Build(ArmDesign.Default);
+            plant.Reset(-0.5 * Math.PI + Amplitude);
+
+            // Time between the first and the 21st pass through the lowest point covers ten periods.
+            double first = double.NaN;
+            double last = double.NaN;
+            int passes = 0;
+            double previous = Amplitude;
+            for (int i = 1; passes < 21 && i < 20_000; i++)
             {
-                double expected = ArmDesign.Default.CreateArm().SmallOscillationPeriod;
-                const double Amplitude = 0.02;
-                plant.Reset(-0.5 * Math.PI + Amplitude);
-
-                // Time between the first and the 21st pass through the lowest point covers ten periods.
-                double first = double.NaN;
-                double last = double.NaN;
-                int passes = 0;
-                double previous = Amplitude;
-                for (int i = 1; passes < 21; i++)
+                plant.Step(0.0, TimeStep);
+                double deflection = plant.Angle + 0.5 * Math.PI;
+                if (previous * deflection < 0.0)
                 {
-                    plant.Step(0.0, TimeStep);
-                    double deflection = plant.Angle + 0.5 * Math.PI;
-                    if (previous * deflection < 0.0)
-                    {
-                        double time = (i - 1 + previous / (previous - deflection)) * TimeStep;
-                        first = passes == 0 ? time : first;
-                        last = time;
-                        passes++;
-                    }
-
-                    previous = deflection;
+                    double time = (i - 1 + previous / (previous - deflection)) * TimeStep;
+                    first = passes == 0 ? time : first;
+                    last = time;
+                    passes++;
                 }
 
-                double period = (last - first) / 10.0;
-                TestContext.WriteLine($"period {period:F5} s, calculated {expected:F5} s");
-                Assert.That(period, Is.EqualTo(expected).Within(0.05).Percent);
+                previous = deflection;
             }
+
+            double period = (last - first) / 10.0;
+            TestContext.WriteLine($"period {period:F5} s, calculated {expected:F5} s");
+            Assert.That(passes, Is.EqualTo(21));
+            Assert.That(period, Is.EqualTo(expected).Within(0.05).Percent);
         }
 
         [Test]
@@ -79,20 +76,37 @@ namespace Titan.PhysX.Tests
         public void FreeSwing_KeepsItsEnergy()
         {
             SingleAxisArm arm = ArmDesign.Default.CreateArm();
-            using (var plant = new PhysXArmPlant(ArmDesign.Default))
+            IJointPlant plant = Build(ArmDesign.Default);
+            plant.Reset(0.0);
+            double worst = 0.0;
+            for (int i = 0; i < 60_000; i++)
             {
-                plant.Reset(0.0);
-                double worst = 0.0;
-                for (int i = 0; i < 60_000; i++)
-                {
-                    plant.Step(0.0, TimeStep);
-                    double energy = arm.KineticEnergy(plant.Velocity) + arm.PotentialEnergy(plant.Angle);
-                    worst = Math.Max(worst, Math.Abs(energy) / arm.HorizontalGravityTorque);
-                }
-
-                TestContext.WriteLine($"largest energy error in 60 s: {100.0 * worst:F2} % of the swing's energy");
-                Assert.That(worst, Is.LessThan(0.02));
+                plant.Step(0.0, TimeStep);
+                double energy = arm.KineticEnergy(plant.Velocity) + arm.PotentialEnergy(plant.Angle);
+                worst = Math.Max(worst, Math.Abs(energy) / arm.HorizontalGravityTorque);
             }
+
+            TestContext.WriteLine($"largest energy error in 60 s: {100.0 * worst:F2} % of the swing's energy");
+            Assert.That(worst, Is.LessThan(0.02));
+        }
+
+        [TestCase(30.0)]
+        [TestCase(-30.0)]
+        public void SpinningJoint_CountsItsTurns(double torque)
+        {
+            IJointPlant plant = Build(ArmDesign.Default);
+            var closedForm = new RigidArmPlant(ArmDesign.Default.CreateArm());
+            plant.Reset(0.0);
+            closedForm.Reset(0.0);
+            for (int i = 0; i < 1500; i++)
+            {
+                plant.Step(torque, TimeStep);
+                closedForm.Step(torque, TimeStep);
+            }
+
+            TestContext.WriteLine($"{plant.Angle / (2.0 * Math.PI):F3} turns, closed form {closedForm.Angle / (2.0 * Math.PI):F3}");
+            Assert.That(Math.Abs(closedForm.Angle), Is.GreaterThan(4.0 * Math.PI));
+            Assert.That(plant.Angle, Is.EqualTo(closedForm.Angle).Within(0.2).Percent);
         }
 
         [Test]
@@ -156,80 +170,52 @@ namespace Titan.PhysX.Tests
         public void Move_AgreesWithTheClosedFormPlant()
         {
             ArmDesign design = ArmDesign.Default.With(ArmParameter.TargetAngle, 45.0);
-            using (var plant = new PhysXArmPlant(design))
+            JointSimulation physX = Start(design, Build(design), Units.DegreesToRadians(-30.0));
+            JointSimulation closedForm = Start(design, new RigidArmPlant(design.CreateArm()), Units.DegreesToRadians(-30.0));
+            double largest = 0.0;
+            for (int i = 0; i < 2000; i++)
             {
-                JointSimulation physX = Start(design, plant, Units.DegreesToRadians(-30.0));
-                JointSimulation closedForm = Start(design, new RigidArmPlant(design.CreateArm()), Units.DegreesToRadians(-30.0));
-                double largest = 0.0;
-                for (int i = 0; i < 2000; i++)
-                {
-                    largest = Math.Max(largest, Math.Abs(physX.Step().Angle - closedForm.Step().Angle));
-                }
-
-                TestContext.WriteLine($"largest difference {Units.RadiansToDegrees(largest):F4}°");
-                Assert.That(Units.RadiansToDegrees(largest), Is.LessThan(0.1));
+                largest = Math.Max(largest, Math.Abs(physX.Step().Angle - closedForm.Step().Angle));
             }
+
+            TestContext.WriteLine($"largest difference {Units.RadiansToDegrees(largest):F4}°");
+            Assert.That(Units.RadiansToDegrees(largest), Is.LessThan(0.1));
         }
 
-        [Test]
-        [Explicit("Measures speed; the result depends on the computer.")]
-        public void Speed()
-        {
-            using (var plant = new PhysXArmPlant(ArmDesign.Default))
-            {
-                JointSimulation simulation = Start(ArmDesign.Default, plant, 0.0);
-                const int Steps = 20_000;
-                var watch = Stopwatch.StartNew();
-                for (int i = 0; i < Steps; i++)
-                {
-                    simulation.Step();
-                }
-
-                TestContext.WriteLine($"{watch.Elapsed.TotalMilliseconds * 1000.0 / Steps:F1} µs per step with motor and controller");
-            }
-        }
-
-        private static HoldResult Hold(ArmDesign design, double duration)
-        {
-            using (var plant = new PhysXArmPlant(design))
-            {
-                return HoldExperiment.Run(Start(design, plant, 0.0), duration, 1.0);
-            }
-        }
-
-        private static JointSimulation Start(ArmDesign design, IJointPlant plant, double initialAngle)
+        protected static JointSimulation Start(ArmDesign design, IJointPlant plant, double initialAngle)
         {
             var simulation = new JointSimulation(plant, design.CreateDrive(), new LocalJointController(TimeStep), TimeStep);
             simulation.Start(initialAngle, design.CreateControllerConfig(), design.Target);
             return simulation;
         }
 
+        private HoldResult Hold(ArmDesign design, double duration) =>
+            HoldExperiment.Run(Start(design, Build(design), 0.0), duration, 1.0);
+
         /// <summary>Drops the arm from horizontal for 2 s and returns the largest distance from the exact motion, degrees.</summary>
-        private static double LargestFallError(double timeStep, out double sameSchemeDifference)
+        private double LargestFallError(double timeStep, out double sameSchemeDifference)
         {
             SingleAxisArm arm = ArmDesign.Default.CreateArm();
+            IJointPlant plant = Build(ArmDesign.Default);
             var euler = new RigidArmPlant(arm);
-            using (var plant = new PhysXArmPlant(ArmDesign.Default))
+            plant.Reset(0.0);
+            euler.Reset(0.0);
+            double angle = 0.0;
+            double velocity = 0.0;
+            double worst = 0.0;
+            double worstDifference = 0.0;
+            int steps = (int)Math.Round(2.0 / timeStep);
+            for (int i = 0; i < steps; i++)
             {
-                plant.Reset(0.0);
-                euler.Reset(0.0);
-                double angle = 0.0;
-                double velocity = 0.0;
-                double worst = 0.0;
-                sameSchemeDifference = 0.0;
-                int steps = (int)Math.Round(2.0 / timeStep);
-                for (int i = 0; i < steps; i++)
-                {
-                    plant.Step(0.0, timeStep);
-                    euler.Step(0.0, timeStep);
-                    AdvanceExactly(arm, ref angle, ref velocity, timeStep);
-                    worst = Math.Max(worst, Math.Abs(plant.Angle - angle));
-                    sameSchemeDifference = Math.Max(sameSchemeDifference, Math.Abs(plant.Angle - euler.Angle));
-                }
-
-                sameSchemeDifference = Units.RadiansToDegrees(sameSchemeDifference);
-                return Units.RadiansToDegrees(worst);
+                plant.Step(0.0, timeStep);
+                euler.Step(0.0, timeStep);
+                AdvanceExactly(arm, ref angle, ref velocity, timeStep);
+                worst = Math.Max(worst, Math.Abs(plant.Angle - angle));
+                worstDifference = Math.Max(worstDifference, Math.Abs(plant.Angle - euler.Angle));
             }
+
+            sameSchemeDifference = Units.RadiansToDegrees(worstDifference);
+            return Units.RadiansToDegrees(worst);
         }
 
         /// <summary>Fourth-order Runge-Kutta with 50 µs substeps, accurate far beyond the differences measured here.</summary>

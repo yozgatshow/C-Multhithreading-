@@ -2,7 +2,8 @@
 
 Unity 6, `ArticulationBody` bileşenini PhysX 4'ün indirgenmiş koordinatlı (reduced coordinate) çözücüsüyle hesaplar.
 Bu klasör aynı test düzeneğini Unity olmadan, açık kaynak PhysX 4.1.1 ile kurar. Motor, denetleyici ve deney kodu
-Unity'de çalışanla aynıdır; yalnızca mekaniği hesaplayan parça değişir.
+Unity'de çalışanla aynıdır; yalnızca mekaniği hesaplayan parça değişir. Testler de aynı dosyadan gelir:
+`Assets/Titan/Tests/PlayMode/JointPlantTests.cs`, Unity'de `ArticulationBody` ile, burada PhysX 4.1.1 ile koşar.
 
 **Neyi gösterir:** Seçilen gövde ağacı, zaman adımı, sönüm ayarları ve tork uygulama biçimi bu çözücüde doğru sonuç veriyor.
 **Neyi göstermez:** Unity'nin kendisinin doğru kurulduğunu. Onu `Assets/Titan/Tests/PlayMode` altındaki testler denetler.

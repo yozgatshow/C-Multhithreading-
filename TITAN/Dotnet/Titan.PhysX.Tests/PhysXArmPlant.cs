@@ -15,6 +15,7 @@ namespace Titan.PhysX.Tests
 
         private readonly IntPtr _rig;
         private readonly SingleAxisArm _arm;
+        private ContinuousAngle _angle;
 
         static PhysXArmPlant()
         {
@@ -41,7 +42,7 @@ namespace Titan.PhysX.Tests
             _rig = titan_rig_create(in description);
         }
 
-        public double Angle { get; private set; }
+        public double Angle => _angle.Value;
 
         public double Velocity { get; private set; }
 
@@ -61,14 +62,14 @@ namespace Titan.PhysX.Tests
         {
             titan_rig_step(_rig, (float)jointTorque, (float)deltaTime);
             titan_rig_get_state(_rig, out float angle, out float velocity);
-            Angle = angle;
+            _angle.Follow(angle);
             Velocity = velocity;
         }
 
         public void Reset(double angle)
         {
             titan_rig_set_state(_rig, (float)angle, 0.0f);
-            Angle = angle;
+            _angle = new ContinuousAngle(angle);
             Velocity = 0.0;
         }
 
