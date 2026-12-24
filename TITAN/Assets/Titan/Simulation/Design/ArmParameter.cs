@@ -11,6 +11,7 @@ namespace Titan.Simulation.Design
         MotorTorque,
         GearRatio,
         JointDamping,
+        StartAngle,
         TargetAngle,
         TargetSpeed,
     }
@@ -26,6 +27,7 @@ namespace Titan.Simulation.Design
             new ArmParameterInfo("N·m", 0.5, 60.0, 20.0, 0.5),
             new ArmParameterInfo(":1", 1.0, 100.0, 1.0, 1.0),
             new ArmParameterInfo("N·m·s/rad", 0.0, 5.0, 0.0, 0.1),
+            new ArmParameterInfo("°", -90.0, 90.0, 0.0, 1.0),
             new ArmParameterInfo("°", -90.0, 90.0, 0.0, 1.0),
             new ArmParameterInfo("°/s", 5.0, 360.0, 90.0, 5.0),
         };

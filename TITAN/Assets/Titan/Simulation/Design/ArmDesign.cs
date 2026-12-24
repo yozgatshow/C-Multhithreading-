@@ -50,6 +50,9 @@ namespace Titan.Simulation.Design
 
         public double JointDamping => this[ArmParameter.JointDamping];
 
+        /// <summary>Angle at which the arm is released, rad.</summary>
+        public double StartAngle => Units.DegreesToRadians(this[ArmParameter.StartAngle]);
+
         /// <summary>rad</summary>
         public double TargetAngle => Units.DegreesToRadians(this[ArmParameter.TargetAngle]);
 
