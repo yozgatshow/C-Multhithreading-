@@ -81,5 +81,21 @@ namespace Titan.Presentation
         EmulatorFailed,
         CsvSaved,
         CsvFailed,
+
+        // Only on the phone page, which has less room and runs without Unity and Renode.
+        PhoneExperiments,
+        PhoneSettings,
+        PhoneCharts,
+        PhoneReadings,
+        PhoneView,
+        PhonePanel,
+        PhoneGestures,
+        PhoneTorques,
+        PhoneNeeded,
+        PhoneSimulatedNote,
+        PhoneCalculatedNote,
+        PhoneControllerNote,
+        PhoneDecrease,
+        PhoneIncrease,
     }
 }

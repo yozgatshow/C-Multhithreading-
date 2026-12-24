@@ -1,0 +1,759 @@
+/* Colours of the desktop panel (Workbench.uss). */
+:root {
+  color-scheme: dark;
+  --surface: #15181b;
+  --surface-sunken: #0e1012;
+  --surface-raised: #20262a;
+  --line: #2c3238;
+  --border: #3a434a;
+  --text: #e6e9eb;
+  --text-muted: #9aa3ab;
+  --accent: #2aa5c9;
+  --accent-dark: #14566a;
+  --orange: #eb6f1e;
+  --ready: #9aa3ab;
+  --moving: #e6e9eb;
+  --holding: #4cb782;
+  --overloaded: #f2b01e;
+  --fault: #e5484d;
+  --side: max(16px, env(safe-area-inset-left));
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  color: var(--text);
+  font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  /* Two quick taps on a button are two taps, not a zoom. */
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+button,
+select {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+svg .solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ---------- Frame ---------- */
+
+.app {
+  display: grid;
+  height: 100%;
+  grid-template: "stage" minmax(0, 1fr) "status" auto "sheet" auto "transport" auto / minmax(0, 1fr);
+}
+
+.stage {
+  position: relative;
+  grid-area: stage;
+  background: #35393c;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.picture:active {
+  cursor: grabbing;
+}
+
+.stage-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px var(--side);
+  pointer-events: none;
+}
+
+.stage-bar button {
+  position: relative;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgb(21 24 27 / 88%);
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+/* The button looks small on the picture but takes a whole fingertip. */
+.stage-bar button::after {
+  position: absolute;
+  inset: -6px;
+  content: "";
+}
+
+.wordmark {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.stage-bar .wordmark {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+}
+
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top) + 50px);
+  right: 12px;
+  width: 200px;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  text-align: left;
+}
+
+.menu button:active,
+.tool:active,
+.experiment:active,
+.parameter-step:active {
+  background: #2b3338;
+}
+
+.menu .menu-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+
+.menu-toggle::after {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  content: "";
+}
+
+.menu-toggle[aria-pressed="true"]::after {
+  background: var(--accent) center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5' fill='none' stroke='%230e1012' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat;
+}
+
+.languages {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
+
+.languages button[aria-pressed="true"] {
+  background: var(--accent-dark);
+}
+
+.captions {
+  position: absolute;
+  inset: auto 12px 10px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.captions p {
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgb(21 24 27 / 78%);
+}
+
+.slow {
+  color: var(--overloaded);
+}
+
+/* Goes after the first gesture, or by itself after a while, because it covers the arm on small screens. */
+.app:not([inert]) .hint {
+  animation: leave 0.4s 9s forwards;
+}
+
+.app.is-explored:not([inert]) .hint {
+  animation-delay: 0s;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- Status ---------- */
+
+.status {
+  display: grid;
+  grid-area: status;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 16px 8px var(--side);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lamp {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--condition);
+}
+
+.time {
+  color: var(--text-muted);
+}
+
+.figures {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.figures dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.figures dd {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.unit {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ---------- Sheet ---------- */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  grid-area: sheet;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab-list {
+  display: flex;
+  flex: 1;
+}
+
+.tab-list button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 2px 4px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.tab-list button[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sheet-toggle {
+  width: 44px;
+  color: var(--text-muted);
+}
+
+.app.is-closed .sheet-toggle svg {
+  transform: scaleY(-1);
+}
+
+.app.is-closed .panel {
+  display: none;
+}
+
+.panel {
+  height: clamp(160px, 36vh, 340px);
+  padding: 10px 16px 14px var(--side);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.panel h2 {
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel h2:first-child {
+  margin-top: 0;
+}
+
+.note {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+dl + .note {
+  margin-top: 14px;
+}
+
+/* ---------- Experiments ---------- */
+
+.experiment {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  text-align: left;
+}
+
+.experiment b,
+.experiment span {
+  display: block;
+}
+
+.experiment b {
+  font-weight: 600;
+}
+
+.experiment span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.experiment[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-dark);
+}
+
+.experiment[aria-pressed="true"] span {
+  color: #c6d8de;
+}
+
+/* ---------- Settings ---------- */
+
+.torques {
+  position: sticky;
+  z-index: 1;
+  top: -10px;
+  margin: -10px 0 12px;
+  padding: 10px 0 8px;
+  background: var(--surface);
+}
+
+.meter {
+  height: 6px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #333b41;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--holding);
+}
+
+.torques.is-too-much .meter-fill {
+  background: var(--overloaded);
+}
+
+.parameter {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.parameter-step {
+  font-size: 20px;
+}
+
+.parameter-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--surface-sunken);
+  font-size: 14px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+
+.parameter-bar > span {
+  position: relative;
+  white-space: nowrap;
+}
+
+.parameter-value {
+  font-weight: 600;
+}
+
+.parameter-fill {
+  position: absolute;
+  inset: 0 calc(100% - 100% * var(--high)) 0 calc(100% * var(--low));
+  background: var(--accent-dark);
+}
+
+.parameter-fill::after {
+  position: absolute;
+  inset: 0 calc(100% - 100% * var(--mark)) 0 auto;
+  width: 3px;
+  margin-right: -1.5px;
+  background: var(--accent);
+  content: "";
+}
+
+/* ---------- Charts ---------- */
+
+#charts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.chart {
+  display: flex;
+  flex: 1 0 96px;
+  flex-direction: column;
+  --reference: var(--text-muted);
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: #c2c8cc;
+  font-size: 12.5px;
+}
+
+.series {
+  white-space: nowrap;
+}
+
+.chart b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.key {
+  display: inline-block;
+  width: 16px;
+  margin-right: 6px;
+  border-top: 2px solid var(--signal);
+  vertical-align: middle;
+}
+
+.key--reference {
+  border-top: 2px dashed var(--reference);
+}
+
+.chart canvas {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+/* ---------- Readings ---------- */
+
+.reading {
+  display: grid;
+  grid-template-columns: 1fr auto 44px;
+  gap: 6px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid #1e2327;
+}
+
+.reading dt {
+  color: #c2c8cc;
+}
+
+.reading .value {
+  font-weight: 600;
+}
+
+/* ---------- Transport ---------- */
+
+.transport {
+  display: grid;
+  grid-area: transport;
+  grid-template-columns: 48px 48px minmax(0, 1fr) 72px;
+  gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom)) var(--side);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.transport > * {
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.tool svg {
+  display: block;
+  margin: auto;
+}
+
+.tool:disabled {
+  opacity: 0.4;
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-color: var(--accent);
+  background: var(--accent-dark);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.play:active {
+  background: #1a6b84;
+}
+
+.play .when-playing,
+.app.is-playing .play .when-paused {
+  display: none;
+}
+
+.app.is-playing .play .when-playing {
+  display: inline;
+}
+
+/* Below 16 px iOS zooms into the page when the list opens. */
+.speed {
+  padding: 0 8px;
+  font-size: 16px;
+  text-align: center;
+}
+
+/* ---------- Loading and failure ---------- */
+
+.cover {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.cover .wordmark {
+  flex: none;
+  font-size: 30px;
+  letter-spacing: 8px;
+  text-indent: 8px;
+}
+
+.cover progress {
+  width: 180px;
+  height: 3px;
+  appearance: none;
+  border: 0;
+  background: var(--line);
+  color: var(--accent);
+}
+
+.cover progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.cover progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.cover progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.cover p {
+  max-width: 44ch;
+}
+
+.cover pre {
+  max-width: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- Turned phone, tablet and computer ---------- */
+
+@media (min-aspect-ratio: 11/10) {
+  .app {
+    --right: max(16px, env(safe-area-inset-right));
+    grid-template:
+      "stage sheet" minmax(0, 1fr)
+      "status transport" auto
+      / minmax(0, 1fr) calc(clamp(336px, 34vw, 410px) + var(--right));
+  }
+
+  .sheet,
+  .transport {
+    border-left: 1px solid var(--line);
+  }
+
+  .sheet {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .status {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .tabs {
+    padding-right: calc(var(--right) - 16px);
+    border-top: 0;
+  }
+
+  .panel,
+  .transport {
+    padding-right: var(--right);
+    padding-left: 16px;
+  }
+
+  .transport {
+    align-content: center;
+  }
+
+  .menu {
+    display: grid;
+    width: 270px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .menu .menu-toggle,
+  .languages {
+    grid-column: 1 / -1;
+  }
+
+  .sheet-toggle {
+    display: none;
+  }
+
+  .panel,
+  .app.is-closed .panel {
+    display: block;
+    flex: 1;
+    height: auto;
+  }
+
+  #charts {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app:not([inert]) .hint {
+    animation-duration: 0s;
+  }
+}

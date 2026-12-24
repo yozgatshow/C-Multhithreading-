@@ -69,8 +69,8 @@ namespace Titan.Presentation
                 [UiText.Speed] = ("Hız", "Speed"),
                 [UiText.SaveCsv] = ("CSV kaydet", "Save CSV"),
                 [UiText.FallingBehind] = (
-                    "Bilgisayar yetişemiyor, simülasyon gerçek zamandan yavaş",
-                    "The computer cannot keep up, the simulation runs slower than real time"),
+                    "Cihaz yetişemiyor, simülasyon gerçek zamandan yavaş",
+                    "The device cannot keep up, the simulation runs slower than real time"),
                 [UiText.Target] = ("Hedef", "Target"),
 
                 [UiText.ViewHome] = ("Genel", "Overview"),
@@ -93,6 +93,25 @@ namespace Titan.Presentation
                     "The STM32F429ZI stopped, the C# model took over. {0}"),
                 [UiText.CsvSaved] = ("Kaydedildi: {0}", "Saved: {0}"),
                 [UiText.CsvFailed] = ("Kaydedilemedi: {0}", "Could not save: {0}"),
+
+                [UiText.PhoneExperiments] = ("Deneyler", "Experiments"),
+                [UiText.PhoneSettings] = ("Ayarlar", "Settings"),
+                [UiText.PhoneCharts] = ("Grafikler", "Charts"),
+                [UiText.PhoneReadings] = ("Ölçümler", "Readings"),
+                [UiText.PhoneView] = ("Görünüm", "View"),
+                [UiText.PhonePanel] = ("Paneli aç veya kapat", "Open or close the panel"),
+                [UiText.PhoneGestures] = ("1 parmak: döndür · 2 parmak: yakınlaş, kaydır", "1 finger: turn · 2 fingers: zoom, move"),
+                [UiText.PhoneTorques] = ("Yatayda gereken {0}, eldeki {1} N·m", "Needs {0} when level, has {1} N·m"),
+                [UiText.PhoneNeeded] = ("Gereken", "Needed"),
+                [UiText.PhoneSimulatedNote] = (
+                    "Hareket denkleminin ve motor modelinin 1 ms adımlı çözümü",
+                    "Equation of motion and motor model, solved in steps of 1 ms"),
+                [UiText.PhoneCalculatedNote] = ("Doğrudan formülden", "Straight from the formulas"),
+                [UiText.PhoneControllerNote] = (
+                    "Motoru STM32F429ZI yazılımının C# hâli yönetir. İşlemcinin emülasyonu yalnızca masaüstünde çalışır.",
+                    "The C# version of the STM32F429ZI firmware drives the motor. The processor itself is only emulated on a computer."),
+                [UiText.PhoneDecrease] = ("{0}: azalt", "{0}: decrease"),
+                [UiText.PhoneIncrease] = ("{0}: artır", "{0}: increase"),
             };
 
         public static string Of(UiText text, Language language)

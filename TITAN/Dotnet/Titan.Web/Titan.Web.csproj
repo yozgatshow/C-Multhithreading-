@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- The workbench as a web page for phones. Simulation, models and texts are the ones Unity uses; wwwroot only shows them. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <!-- The generated code between C# and JavaScript needs it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Less to download: numbers look the same in every language, so no culture data is needed. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- No extra copies of every file: web servers compress by themselves. -->
+    <CompressionEnabled>false</CompressionEnabled>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Titan.Geometry/Titan.Geometry.csproj" />
+    <ProjectReference Include="../Titan.Presentation/Titan.Presentation.csproj" />
+    <Content Include="$(TitanAssets)Textures/*.png" LinkBase="wwwroot/textures" />
+  </ItemGroup>
+  <!-- Web hosts such as claude.ai and GitHub Pages do not serve names that start with an underscore. -->
+  <Target Name="RenameFrameworkFolder" AfterTargets="Publish">
+    <ItemGroup>
+      <FrameworkFile Include="$(PublishDir)wwwroot/_framework/*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PublishDir)wwwroot/dotnet" />
+    <Move SourceFiles="@(FrameworkFile)" DestinationFolder="$(PublishDir)wwwroot/dotnet" />
+    <RemoveDir Directories="$(PublishDir)wwwroot/_framework" />
+  </Target>
+  <!-- Whoever publishes the page passes the .NET runtime on, and its licence asks to go along. -->
+  <Target Name="AddRuntimeLicence" AfterTargets="RenameFrameworkFolder">
+    <Copy SourceFiles="%(ResolvedRuntimePack.PackageDirectory)/LICENSE.TXT;%(ResolvedRuntimePack.PackageDirectory)/THIRD-PARTY-NOTICES.TXT"
+          DestinationFiles="$(PublishDir)wwwroot/dotnet/LICENSE.txt;$(PublishDir)wwwroot/dotnet/THIRD-PARTY-NOTICES.txt" />
+  </Target>
+</Project>

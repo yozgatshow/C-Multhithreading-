@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>TITAN: Robot kolu deneyi</title>
+  <meta name="claude:search" content="Motorlu tek eksenli robot kolu simülasyonu, telefonda dokunarak oynanır. Kolun uzunluğu, yükü, motoru ve dişlisi değiştirilir; motorun yükü taşıyıp taşıyamadığı 3B laboratuvarda, grafiklerde ve ölçümlerde görülür. Interactive robot arm experiment with motor, gearbox and payload.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15181b">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Every element with data-text gets its text by that name from Translations.cs, data-label its spoken name. -->
+  <main class="app" inert>
+    <section class="stage">
+      <canvas class="picture"></canvas>
+      <header class="stage-bar">
+        <h1 class="wordmark">TITAN</h1>
+        <button id="view-button" aria-expanded="false" aria-controls="view-menu" data-text="PhoneView"></button>
+      </header>
+      <div class="menu" id="view-menu" hidden>
+        <button data-view="ViewHome" data-text="ViewHome"></button>
+        <button data-view="ViewFront" data-text="ViewFront"></button>
+        <button data-view="ViewSide" data-text="ViewSide"></button>
+        <button data-view="ViewTop" data-text="ViewTop"></button>
+        <button data-view="ViewFocus" data-text="ViewFocus"></button>
+        <button class="menu-toggle" id="centre-of-mass" aria-pressed="true"><span data-text="CentreOfMass"></span></button>
+        <div class="languages" role="group" aria-label="Dil / Language">
+          <button data-language="Turkish" lang="tr">Türkçe</button>
+          <button data-language="English" lang="en">English</button>
+        </div>
+      </div>
+      <div class="captions">
+        <p class="slow" data-text="FallingBehind" hidden></p>
+        <p class="hint" data-text="PhoneGestures"></p>
+      </div>
+    </section>
+
+    <section class="status">
+      <span class="lamp"></span>
+      <strong class="condition" aria-live="polite"></strong>
+      <span class="time"></span>
+      <dl class="figures">
+        <div><dt data-text="Angle"></dt><dd data-reading="Angle"></dd></div>
+        <div><dt data-text="JointTorque"></dt><dd data-reading="JointTorque"></dd></div>
+        <div><dt data-text="Current"></dt><dd data-reading="Current"></dd></div>
+      </dl>
+    </section>
+
+    <section class="sheet">
+      <div class="tabs">
+        <div class="tab-list" role="tablist">
+          <button role="tab" id="tab-experiments" aria-controls="experiments" data-text="PhoneExperiments"></button>
+          <button role="tab" id="tab-settings" aria-controls="settings" data-text="PhoneSettings"></button>
+          <button role="tab" id="tab-charts" aria-controls="charts" data-text="PhoneCharts"></button>
+          <button role="tab" id="tab-readings" aria-controls="readings" data-text="PhoneReadings"></button>
+        </div>
+        <button class="sheet-toggle" data-label="PhonePanel"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="experiments" aria-labelledby="tab-experiments">
+        <button class="experiment" data-preset="3"><b data-text="PresetLift"></b><span></span></button>
+        <button class="experiment" data-preset="0"><b data-text="PresetStrongMotor"></b><span></span></button>
+        <button class="experiment" data-preset="1"><b data-text="PresetWeakMotor"></b><span></span></button>
+        <button class="experiment" data-preset="2"><b data-text="PresetGearedMotor"></b><span></span></button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="settings" aria-labelledby="tab-settings" hidden>
+        <div class="torques"><span class="torques-text"></span><div class="meter"><div class="meter-fill"></div></div></div>
+        <h2 data-text="Motion"></h2>
+        <p class="note" data-text="LiveNote"></p>
+        <div data-parameters="TargetAngle TargetSpeed"></div>
+        <h2 data-text="Mechanics"></h2>
+        <p class="note" data-text="RestartNote"></p>
+        <div data-parameters="ArmLength ArmMass PayloadMass StartAngle"></div>
+        <h2 data-text="Drive"></h2>
+        <div data-parameters="MotorTorque GearRatio JointDamping"></div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="charts" aria-labelledby="tab-charts" hidden></div>
+
+      <div class="panel" role="tabpanel" id="readings" aria-labelledby="tab-readings" hidden>
+        <h2 data-text="Simulated"></h2>
+        <p class="note" data-text="PhoneSimulatedNote"></p>
+        <dl data-readings="Angle Velocity JointTorque Current Voltage ElectricalPower WindingTemperature"></dl>
+        <h2 data-text="Calculated"></h2>
+        <p class="note" data-text="PhoneCalculatedNote"></p>
+        <dl data-readings="TorqueNeededLevel TorqueNeeded TorqueAvailable NoLoadSpeed CentreOfMassDistance Inertia"></dl>
+        <h2 data-text="Estimated"></h2>
+        <p class="note" data-text="EstimatedNote"></p>
+        <dl data-readings="EstimatedAngle EstimatedVelocity MeasuredCurrent"></dl>
+        <p class="note" data-text="PhoneControllerNote"></p>
+      </div>
+    </section>
+
+    <footer class="transport">
+      <button class="tool" id="reset" data-label="Reset"><svg viewBox="0 0 16 16"><path class="solid" d="M2 3h2v10H2zM14 3v10L6 8z"/></svg></button>
+      <button class="tool" id="step" data-label="Step"><svg viewBox="0 0 16 16"><path class="solid" d="M12 3h2v10h-2zM2 3l8 5-8 5z"/></svg></button>
+      <button class="play" id="play">
+        <svg viewBox="0 0 16 16"><path class="solid when-paused" d="M4 2l10 6-10 6z"/><path class="solid when-playing" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>
+        <span></span>
+      </button>
+      <select class="speed" id="speed" data-label="Speed">
+        <option value="0.1">0.1×</option>
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </footer>
+  </main>
+
+  <!-- Shown before Translations.cs is loaded, or when it cannot be, so these few texts stand here in both languages. -->
+  <div class="cover" id="loading">
+    <p class="wordmark">TITAN</p>
+    <progress max="1" value="0" aria-label="Yükleniyor / Loading"></progress>
+  </div>
+  <div class="cover" id="failure" hidden>
+    <p class="wordmark">TITAN</p>
+    <p lang="tr">Laboratuvar açılamadı. iOS 16.4 veya daha yeni bir sürüm ve internet bağlantısı gerekir. Kilitleme Modu açıksa bu site için kapat.</p>
+    <p lang="en">The laboratory could not be opened. It needs iOS 16.4 or later and an internet connection. If Lockdown Mode is on, switch it off for this site.</p>
+    <pre></pre>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
