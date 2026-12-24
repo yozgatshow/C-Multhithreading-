@@ -36,7 +36,8 @@ Bunlar geri dönmesi pahalı kararlar. Şimdilik "seçilen" ile ilerlendi; onay 
 
 1. **Unity 6.3 LTS ve HDRP.** Seçilen: 6000.3 LTS. Diğer yol: daha yeni ama kısa destekli bir Unity 6 sürümü.
    [Gerekçe](Documentation/ARCHITECTURE.md#4-kararlar)
-2. **Robotlar ArticulationBody ağacı.** Seçilen: ağaç, halkalar ayrı bir eklemle kapanır. Bedeli: halkalı mekanizmalarda enerji kaybı.
+2. **Robotlar ArticulationBody ağacı.** Seçilen: ağaç; halkalı mekanizmalarda bir parça ağacın dışında kalır ve eklemlerle bağlanır.
+   Bedeli: halkalarda enerji hatası (10 saniyede %3–7) ve daha doğru sürtünme modellerinin kullanılamaması.
    [Ölçüm](Documentation/PHYSICS_MODEL.md#ölçüm)
 3. **Parça sistemi: graf ve derleyici.** Kodu yok, öneri hazır. V0.2'nin ve kayıt dosyalarının temelidir.
    [Öneri](Documentation/ARCHITECTURE.md#6-parça-sistemi-için-öneri-v02)

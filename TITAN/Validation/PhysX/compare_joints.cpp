@@ -37,13 +37,15 @@ constexpr Variant VARIANTS[] = {
     {"joints, TGS solver", false, PxSolverType::eTGS, 6},
 };
 
-// A solid box and its connection to the previous body, or to the world for the first one. Positions are those at the start.
+// A solid box and its connection to an earlier body. Positions are those at the start.
 struct Body {
     float mass;
     PxVec3 size;
     PxVec3 centre;
     PxVec3 joint;
-    bool hinged; // about Z; false means welded
+    bool hinged;           // about Z; false means welded
+    int parent;            // index of the body it is connected to, -1 for the world
+    bool separate = false; // stays outside the articulation, as a rigid body held by constraints
 
     PxVec3 inertia() const
     {
@@ -66,7 +68,9 @@ public:
         if (variant.articulated) {
             add_articulation(variant.iterations);
         } else {
-            add_joints(variant.iterations);
+            for (const Body &body : bodies_) {
+                add_joined(body, variant.iterations);
+            }
         }
         start_energy_ = potential_energy();
     }
@@ -78,28 +82,30 @@ public:
         for (PxJoint *joint : joints_) {
             joint->release();
         }
-        if (articulation_) {
-            articulation_->release();
-        } else {
-            for (PxRigidBody *actor : actors_) {
+        for (PxRigidBody *actor : actors_) {
+            if (actor->is<PxRigidDynamic>()) {
                 actor->release();
             }
+        }
+        if (articulation_) {
+            articulation_->release();
         }
         scene_->release();
         dispatcher_->release();
     }
 
-    // Pins a point of the last body to the world, which turns the chain into a loop. Only the position is locked: the rest of the
-    // mechanism already keeps the bodies in their plane, and locking a direction twice disturbs the solver.
-    void close_loop(const PxVec3 &point)
+    // Pins a point of the last body to another body, or to the world for -1, which turns the tree into a loop. Only the position is
+    // locked: the rest of the mechanism already keeps the bodies in their plane, and locking a direction twice disturbs the solver.
+    void close_loop(const PxVec3 &point, int other)
     {
         PxD6Joint *joint = PxD6JointCreate(
-            *physics, actors_.back(), PxTransform(point - bodies_.back().centre), nullptr, PxTransform(point));
+            *physics, actors_.back(), PxTransform(point - bodies_.back().centre), actor(other), PxTransform(point - centre(other)));
         joint->setMotion(PxD6Axis::eTWIST, PxD6Motion::eFREE);
         joint->setMotion(PxD6Axis::eSWING1, PxD6Motion::eFREE);
         joint->setMotion(PxD6Axis::eSWING2, PxD6Motion::eFREE);
         joints_.push_back(joint);
         loop_point_ = point;
+        loop_body_ = other;
         is_loop_ = true;
     }
 
@@ -119,9 +125,9 @@ public:
     float largest_gap() const
     {
         const int last = static_cast<int>(bodies_.size()) - 1;
-        float gap = is_loop_ ? (moved(last, loop_point_) - loop_point_).magnitude() : 0.0f;
+        float gap = is_loop_ ? (moved(last, loop_point_) - moved(loop_body_, loop_point_)).magnitude() : 0.0f;
         for (int i = 0; i <= last; i++) {
-            gap = std::max(gap, (moved(i, bodies_[i].joint) - moved(i - 1, bodies_[i].joint)).magnitude());
+            gap = std::max(gap, (moved(i, bodies_[i].joint) - moved(bodies_[i].parent, bodies_[i].joint)).magnitude());
         }
         return gap;
     }
@@ -137,8 +143,8 @@ public:
         return sum;
     }
 
-    // Energy gained or lost since the start, J. The mechanisms start at rest and nothing in them has friction.
-    double energy_error() const { return std::abs(kinetic_energy() + potential_energy() - start_energy_); }
+    // Energy gained since the start, J. The mechanisms start at rest and nothing in them has friction, so it should stay zero.
+    double energy_change() const { return kinetic_energy() + potential_energy() - start_energy_; }
 
 private:
     double potential_energy() const
@@ -149,6 +155,10 @@ private:
         }
         return sum;
     }
+
+    // Nothing and the origin for the world, -1.
+    PxRigidBody *actor(int body) const { return body < 0 ? nullptr : actors_[body]; }
+    PxVec3 centre(int body) const { return body < 0 ? PxVec3(0.0f) : bodies_[body].centre; }
 
     void set_up(PxRigidBody *actor, const Body &body)
     {
@@ -172,10 +182,14 @@ private:
         articulation_->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
         articulation_->setSolverIterationCounts(iterations, 1);
         articulation_->setSleepThreshold(0.0f);
-        PxArticulationLink *parent = articulation_->createLink(nullptr, PxTransform(PxIdentity));
-        parent->setMass(1.0f);
-        PxVec3 parent_centre(0.0f);
+        PxArticulationLink *base = articulation_->createLink(nullptr, PxTransform(PxIdentity));
+        base->setMass(1.0f);
         for (const Body &body : bodies_) {
+            if (body.separate) {
+                add_joined(body, iterations);
+                continue;
+            }
+            PxArticulationLink *parent = body.parent < 0 ? base : actors_[body.parent]->is<PxArticulationLink>();
             PxArticulationLink *link = articulation_->createLink(parent, PxTransform(body.centre));
             set_up(link, body);
             auto *joint = static_cast<PxArticulationJointReducedCoordinate *>(link->getInboundJoint());
@@ -183,40 +197,34 @@ private:
             if (body.hinged) {
                 joint->setMotion(PxArticulationAxis::eTWIST, PxArticulationMotion::eFREE);
             }
-            joint->setParentPose(frame(body.joint, parent_centre));
+            joint->setParentPose(frame(body.joint, centre(body.parent)));
             joint->setChildPose(frame(body.joint, body.centre));
             joint->setFrictionCoefficient(0.0f);
             joint->setMaxJointVelocity(1e4f);
-            parent = link;
-            parent_centre = body.centre;
         }
         scene_->addArticulation(*articulation_);
     }
 
-    void add_joints(int iterations)
+    // A rigid body of its own, tied to its parent by a constraint.
+    void add_joined(const Body &body, int iterations)
     {
-        PxRigidDynamic *parent = nullptr;
-        PxVec3 parent_centre(0.0f);
-        for (const Body &body : bodies_) {
-            PxRigidDynamic *actor = physics->createRigidDynamic(PxTransform(body.centre));
-            set_up(actor, body);
-            actor->setSolverIterationCounts(iterations, 1);
-            actor->setSleepThreshold(0.0f);
-            scene_->addActor(*actor);
-            PxD6Joint *joint = PxD6JointCreate(
-                *physics, parent, frame(body.joint, parent_centre), actor, frame(body.joint, body.centre));
-            if (body.hinged) {
-                joint->setMotion(PxD6Axis::eTWIST, PxD6Motion::eFREE);
-            }
-            joints_.push_back(joint);
-            parent = actor;
-            parent_centre = body.centre;
+        PxRigidDynamic *rigid = physics->createRigidDynamic(PxTransform(body.centre));
+        set_up(rigid, body);
+        rigid->setSolverIterationCounts(iterations, 1);
+        rigid->setSleepThreshold(0.0f);
+        scene_->addActor(*rigid);
+        PxD6Joint *joint = PxD6JointCreate(
+            *physics, actor(body.parent), frame(body.joint, centre(body.parent)), rigid, frame(body.joint, body.centre));
+        if (body.hinged) {
+            joint->setMotion(PxD6Axis::eTWIST, PxD6Motion::eFREE);
         }
+        joints_.push_back(joint);
     }
 
     std::vector<Body> bodies_;
     double start_energy_ = 0.0;
     PxVec3 loop_point_{0.0f};
+    int loop_body_ = -1;
     bool is_loop_ = false;
     PxDefaultCpuDispatcher *dispatcher_ = nullptr;
     PxScene *scene_ = nullptr;
@@ -226,14 +234,15 @@ private:
 };
 
 // A level bar between two points of the X axis, connected at its left end.
-Body bar(float mass, float left, float right, bool hinged)
+Body bar(float mass, float left, float right, bool hinged, int parent)
 {
-    return {mass, PxVec3(right - left, 0.04f, 0.03f), PxVec3(0.5f * (left + right), 0.0f, 0.0f), PxVec3(left, 0.0f, 0.0f), hinged};
+    return {
+        mass, PxVec3(right - left, 0.04f, 0.03f), PxVec3(0.5f * (left + right), 0.0f, 0.0f), PxVec3(left, 0.0f, 0.0f), hinged, parent};
 }
 
-Body payload(float mass, float x)
+Body payload(float mass, float x, int parent)
 {
-    return {mass, PxVec3(0.1f, 0.1f, 0.1f), PxVec3(x, 0.0f, 0.0f), PxVec3(x, 0.0f, 0.0f), false};
+    return {mass, PxVec3(0.1f, 0.1f, 0.1f), PxVec3(x, 0.0f, 0.0f), PxVec3(x, 0.0f, 0.0f), false, parent};
 }
 
 // Six 1 kg links of 0.2 m with a payload at the end.
@@ -243,9 +252,9 @@ std::vector<Body> robot_arm(float payload_mass, bool hinged)
 {
     std::vector<Body> bodies;
     for (int i = 0; i < 6; i++) {
-        bodies.push_back(bar(1.0f, 0.2f * i, 0.2f * (i + 1), hinged));
+        bodies.push_back(bar(1.0f, 0.2f * i, 0.2f * (i + 1), hinged, i - 1));
     }
-    bodies.push_back(payload(payload_mass, REACH));
+    bodies.push_back(payload(payload_mass, REACH, 5));
     return bodies;
 }
 
@@ -273,54 +282,95 @@ void compare_stiffness()
     }
 }
 
-// Runs a mechanism for 10 s and prints its largest gap in µm and its largest energy error in percent of its largest kinetic energy.
+// Runs a mechanism for 10 s and prints its largest gap in µm and its largest energy change in percent of its largest kinetic energy.
 void print_motion(Mechanism &mechanism)
 {
     float gap = 0.0f;
-    double error = 0.0;
+    double largest_change = 0.0;
     double swing = 0.0;
     for (int i = 0; i < 10000; i++) {
         mechanism.step(0.001f);
         gap = std::max(gap, mechanism.largest_gap());
-        error = std::max(error, mechanism.energy_error());
         swing = std::max(swing, mechanism.kinetic_energy());
+        const double change = mechanism.energy_change();
+        if (std::abs(change) > std::abs(largest_change)) {
+            largest_change = change;
+        }
     }
-    printf(" | %.1f | %.1f", 1e6f * gap, 100.0 * error / swing);
+    printf(" | %.1f | %+.1f", 1e6f * gap, 100.0 * largest_change / swing);
 }
 
 void compare_swing()
 {
     printf("\n### Free swing of the V0.1 arm from level, 10 s at 1 ms\n\n");
-    printf("| Variant | 2 kg: gap, µm | energy error, %% | 50 kg: gap, µm | energy error, %% |\n|---|---|---|---|---|\n");
+    printf("| Variant | 2 kg: gap, µm | energy change, %% | 50 kg: gap, µm | energy change, %% |\n|---|---|---|---|---|\n");
     for (const Variant &variant : VARIANTS) {
         printf("| %s", variant.name);
         for (const float mass : {2.0f, 50.0f}) {
-            Mechanism arm(variant, {bar(1.0f, 0.0f, 0.5f, true), payload(mass, 0.5f)});
+            Mechanism arm(variant, {bar(1.0f, 0.0f, 0.5f, true, -1), payload(mass, 0.5f, 0)});
             print_motion(arm);
         }
         printf(" |\n");
     }
 }
 
-// The skeleton of parallel grippers and leg mechanisms. The crank can turn all the way round.
+// The skeleton of parallel grippers and leg mechanisms: once on the ground, once on a bar that swings like the wrist of a robot.
+// The crank can turn all the way round.
+//
+// A joint in Unity needs a Rigidbody on its own side, so it cannot tie two articulation bodies to each other. A loop that ends on the
+// ground can be closed there, because the ground can be a Rigidbody. Inside a robot one part of the loop has to stay outside the tree.
 void compare_loop()
 {
-    const PxVec3 crank_end(0.06f, 0.08f, 0.0f);
-    const PxVec3 rocker_end(0.34f, 0.20f, 0.0f);
-    const PxVec3 rocker_pivot(0.30f, 0.0f, 0.0f);
-    const std::vector<Body> bodies = {
-        {0.2f, PxVec3(0.10f, 0.02f, 0.02f), crank_end * 0.5f, PxVec3(0.0f), true},
-        {0.5f, PxVec3(0.30f, 0.02f, 0.02f), (crank_end + rocker_end) * 0.5f, crank_end, true},
-        {0.4f, PxVec3(0.20f, 0.02f, 0.02f), (rocker_end + rocker_pivot) * 0.5f, rocker_end, true}};
+    enum Part { NONE, COUPLER, ROCKER };
+    const auto measure = [](const Variant &variant, Part outside, bool on_ground) {
+        const PxVec3 crank_end(0.06f, 0.08f, 0.0f);
+        const PxVec3 rocker_end(0.34f, 0.20f, 0.0f);
+        const PxVec3 rocker_pivot(0.30f, 0.0f, 0.0f);
+        std::vector<Body> bodies;
+        if (!on_ground) {
+            bodies.push_back({2.0f, PxVec3(0.6f, 0.04f, 0.04f), PxVec3(0.0f), PxVec3(-0.3f, 0.0f, 0.0f), true, -1});
+        }
+        const int base = on_ground ? -1 : 0;
+        const int crank = base + 1;
+        bodies.push_back({0.2f, PxVec3(0.10f, 0.02f, 0.02f), crank_end * 0.5f, PxVec3(0.0f), true, base});
+
+        // Base, crank, coupler and rocker in a row, with the end of the row closed on the base ...
+        Body coupler = {0.5f, PxVec3(0.30f, 0.02f, 0.02f), (crank_end + rocker_end) * 0.5f, crank_end, true, crank};
+        Body rocker = {0.4f, PxVec3(0.20f, 0.02f, 0.02f), (rocker_end + rocker_pivot) * 0.5f, rocker_end, true, crank + 1};
+        PxVec3 closing_point = rocker_pivot;
+        int closing_body = base;
+        if (outside != NONE) {
+            // ... or the rocker on the base as well, and the loop closed between coupler and rocker.
+            rocker.joint = rocker_pivot;
+            rocker.parent = base;
+            closing_point = rocker_end;
+            closing_body = crank + 1;
+            (outside == COUPLER ? coupler : rocker).separate = true;
+        }
+        bodies.push_back(outside == COUPLER ? rocker : coupler);
+        bodies.push_back(outside == COUPLER ? coupler : rocker);
+        Mechanism linkage(variant, bodies);
+        linkage.close_loop(closing_point, closing_body);
+        print_motion(linkage);
+    };
 
     printf("\n### Closed loop: four-bar linkage falling freely, 10 s at 1 ms\n\n");
-    printf("| Variant | gap, µm | energy error, %% |\n|---|---|---|\n");
-    for (const Variant &variant : VARIANTS) {
-        printf("| %s", variant.name);
-        Mechanism linkage(variant, bodies);
-        linkage.close_loop(rocker_pivot);
-        print_motion(linkage);
+    printf("| Variant | on the ground: gap, µm | energy change, %% | on a swinging bar: gap, µm | energy change, %% |\n");
+    printf("|---|---|---|---|---|\n");
+    const auto print_row = [&](const Variant &variant, Part outside, const char *note) {
+        printf("| %s%s", variant.name, note);
+        measure(variant, outside, true);
+        measure(variant, outside, false);
         printf(" |\n");
+    };
+    for (const Variant &variant : VARIANTS) {
+        if (variant.articulated) {
+            print_row(variant, NONE, ", closed on its base");
+            print_row(variant, COUPLER, ", coupler outside the tree");
+            print_row(variant, ROCKER, ", rocker outside the tree");
+        } else {
+            print_row(variant, NONE, "");
+        }
     }
 }
 

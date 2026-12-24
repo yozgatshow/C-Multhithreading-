@@ -151,9 +151,12 @@ Simülasyona geçerken graf fizik gövdelerine **derlenir**:
 graph LR
     G["Tasarım grafı<br/>(oyuncu bunu düzenler)"] --> M["Sabit bağlı parçaları<br/>tek gövdede birleştir"]
     M --> T["Eklemlerden ağaç kur<br/>(kök: zemine bağlı gövde)"]
-    T --> L["Ağaca sığmayan eklemler<br/>halka kapatıcı olur"]
-    L --> A["ArticulationBody<br/>+ kapatıcı ConfigurableJoint"]
+    T --> L["Her halkanın bir parçasını<br/>ağacın dışında bırak"]
+    L --> A["ArticulationBody ağacı<br/>+ eklemlerle bağlı Rigidbody"]
 ```
+
+Son iki adımın nedeni: ağaçta halka olamaz ve Unity'de bir eklem iki uzvu doğrudan bağlayamaz
+([ölçüm](PHYSICS_MODEL.md#ölçüm)).
 
 Bu tasarımın kazandırdıkları:
 

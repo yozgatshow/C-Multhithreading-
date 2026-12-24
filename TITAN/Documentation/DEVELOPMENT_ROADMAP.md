@@ -70,7 +70,8 @@ Simulation kipleri. Temel yapı parçaları: profil, plaka, braket, mil, rulman.
 | Risk | Önlem |
 |---|---|
 | Dişli arkasındaki rotor eylemsizliği çok eksende yanlış hesaplanır ([neden](PHYSICS_MODEL.md#5-dişli-kutusu)) | İlk iş olarak iki eksenli formülle karşılaştırma testi |
-| Paralel kavrayıcı kapalı zincirdir; ağacı kapatan eklem enerji yutar ([ölçüm](PHYSICS_MODEL.md#ölçüm)) | Kavrayıcıyı mekanik halka yerine iki bağlı kayar eklemle kurmayı da dene, ikisini ölç |
+| Paralel kavrayıcı kapalı zincirdir. Halkanın bir parçası ağacın dışında kalmak zorundadır, bu da enerji hatası getirir ([ölçüm](PHYSICS_MODEL.md#ölçüm)) | Kavrayıcıyı mekanik halka yerine iki bağlı kayar eklemle kurmayı da dene, ikisini Unity içinde ölç |
+| Daha doğru sürtünme modelleri TGS çözücüsünü ister, ama ağacın dışında parçası olan mekanizma TGS'de kendiliğinden hızlanır | Kavrama önce varsayılan çözücü ve *patch* sürtünmesiyle denenir. Yetmezse halkasız kavrayıcı ve TGS birlikte ölçülür |
 | Kavramada kayma ve titreme | Unity'nin sürtünme ve çözücü seçenekleri aynı deneyle ölçülür |
 | Motor hesabının birden çok ekleme genişletilmesi | Önce Unity'siz çok eksenli model, sonra Unity |
 

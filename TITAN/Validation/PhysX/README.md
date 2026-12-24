@@ -27,7 +27,7 @@ python3 Validation/PhysX/build.py
 export TITAN_PHYSX="$PWD/Validation/PhysX/build/libtitan_physx.so"
 dotnet test Dotnet/Titan.PhysX.Tests
 
-# yöntem karşılaştırması, 10 saniyeden kısa sürer
+# yöntem karşılaştırması, yaklaşık 10 saniye sürer
 Validation/PhysX/build/compare_joints
 ```
 

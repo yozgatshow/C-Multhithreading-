@@ -72,25 +72,31 @@ Unity'de eklemli bir makineyi iki yolla kurabilirsin.
 | Konu | ArticulationBody | Rigidbody + ConfigurableJoint |
 |---|---|---|
 | Açık zincir (robot kolu) | Kesin. Eklem ayrılamaz | Yaklaşık. Eklem yük altında esner |
-| Kapalı zincir (paralel kavrayıcı, dört çubuk) | Ağaç içinde [yasak](https://docs.unity3d.com/6000.0/Documentation/Manual/physics-articulations.html). Halkayı kapatan eklem ayrıca eklenir | Doğal olarak kurulur |
-| Eklem türleri | Sabit, döner, kayar, küresel; gövde başına [en çok 3 serbestlik](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/articulationreducedspace/ctor) | 6 eksenin her biri kilitli, sınırlı veya serbest |
+| Kapalı zincir (paralel kavrayıcı, dört çubuk) | Ağaç içinde [yasak](https://docs.unity3d.com/6000.3/Documentation/Manual/physics-articulations.html). Halkanın bir parçası ağacın dışında kalır (aşağıda) | Doğal olarak kurulur |
+| Eklem türleri | Sabit, döner, kayar, küresel; gövde başına [en çok 3 serbestlik](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ArticulationReducedSpace-ctor.html) | 6 eksenin her biri kilitli, sınırlı veya serbest |
 | Eklem sınırları | `ArticulationDrive` alt ve üst sınırı | `SoftJointLimit`; yaylı ve sekmeli olabilir |
 | Eklem kopması | Yok. Ağacı kodla yeniden kurmak gerekir | `breakForce`, `breakTorque` |
 | Eylemsizlik tensörü | Elle verilebilir | Elle verilebilir |
 | Motor torku | Eklem koordinatında verilip okunabilir (`jointForce`) | İki gövdeye elle, ters yönlerde uygulanır |
-| Yüksek kütle oranı | Eklemleri etkilemez | Unity'nin [eski kılavuzu](https://docs.unity3d.com/560/Documentation/Manual/RagdollStability.html) 2 katı kabul edilebilir, 10 katı titremeli sayar |
+| Yüksek kütle oranı | Eklemleri etkilemez | Unity'nin [kılavuzu](https://docs.unity3d.com/6000.3/Documentation/Manual/RagdollStability.html) 2 katı kabul edilebilir, 10 katı titremeli sayar |
 | Temas | Yinelemeli çözücü | Aynı çözücü |
-| Boyut sınırı | [64 seviye](https://docs.unity3d.com/6000.0/Documentation/Manual/physics-articulations.html); PhysX 4.1 başlığında robot başına 64 uzuv | Yok |
+| Boyut sınırı | [64 seviye](https://docs.unity3d.com/6000.3/Documentation/Manual/physics-articulations.html); PhysX 4.1 başlığında robot başına 64 uzuv | Yok |
 | Sabit zaman adımı | İkisi de kaba adımda hata yapar (bölüm 8) | Ek olarak eklemler esner |
 
-Eklemlerin ayrılmasına karşı `ConfigurableJoint` içinde *projection* seçeneği vardır. Unity'nin API belgesi bunun fiziksel olmadığını,
-momentumu korumadığını ve halkalarda işe yaramayabileceğini yazar. Kütle oranını gizleyen `massScale` de
-[momentumu korumaz](https://docs.unity3d.com/ScriptReference/Joint-massScale.html). Ölçüm yapan bir oyunda ikisi de uygun değildir.
+Eklemlerin ayrılmasına karşı `ConfigurableJoint` içinde *projection* seçeneği vardır. Unity'nin belgesi bunun
+[fiziksel olmadığını ve momentumu korumadığını](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ConfigurableJoint-projectionMode.html)
+yazar. Kütle oranını gizleyen `massScale` de
+[momentumu korumaz](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Joint-massScale.html). Ölçüm yapan bir oyunda ikisi de uygun
+değildir.
 
 **Sürtünme.** Temaslarda Unity'nin varsayılanı, az yinelemede kararlı ama yaklaşık olan *patch* sürtünmesidir. Daha doğru olan yönlü
-modeller, ArticulationBody ile yalnızca [Temporal Gauss Seidel çözücüsünde](https://docs.unity3d.com/Manual/class-PhysicsManager.html)
-çalışır. V0.1'de temas yoktur; bu seçim V0.3'te kavrayıcıyla ölçülecek. Eklem sürtünmesi için Unity'nin `jointFriction` değerini
-kullanmıyoruz, çünkü hangi formülle uygulandığı belgelenmemiş. Bütün kayıplar kendi motor ve dişli modelimizde.
+modeller, ArticulationBody ile yalnızca
+[Temporal Gauss Seidel (TGS) çözücüsünde](https://docs.unity3d.com/6000.3/Documentation/Manual/class-PhysicsManager.html) çalışır. TGS'nin halkalarla
+bir sorunu var (aşağıda). V0.1'de temas yoktur; bu seçim V0.3'te kavrayıcıyla ölçülecek.
+
+Eklem sürtünmesi için Unity'nin `jointFriction` değerini kullanmıyoruz. Belge yalnızca
+[eklemin taşıdığı yükle orantılı](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ArticulationBody-jointFriction.html) olduğunu söyler,
+formülünü vermez. Bütün kayıplar kendi motor ve dişli modelimizde.
 
 ### Ölçüm
 
@@ -109,16 +115,26 @@ en büyük çökmesi, mm:
 
 20 ms, Unity'nin varsayılan fizik adımıdır. O adımda 1.2 m'lik kol tamamen çöküyor.
 
-**Serbest düşen dört çubuk mekanizması (kapalı zincir), 10 s, 1 ms:**
+**Serbest düşen dört çubuk mekanizması (kapalı zincir), 10 s, 1 ms.** Unity'deki bütün 3B eklemler kendi nesnesinde bir `Rigidbody`
+ister. Öteki uçta bir uzuv olabilir (`connectedArticulationBody`), ama bir eklem iki uzvu birbirine bağlayamaz. Bu yüzden halka iki yoldan
+kurulabilir. Zemine kapanıyorsa oraya hareketsiz bir `Rigidbody` konur. Hareketli bir robotta ise halkanın bir çubuğu ağacın dışında, kendi
+`Rigidbody`'siyle durur ve iki ucundan eklemle bağlanır.
 
-| Yöntem | En büyük eklem aralığı | Enerji kaybı |
+Hücreler: en büyük eklem aralığı ve enerjideki değişim. Sürtünme olmadığı için enerji hiç değişmemeliydi.
+
+| Yöntem | Halka zeminde | Halka sallanan bir gövdede |
 |---|---|---|
-| ArticulationBody + kapatıcı eklem | 0.023 mm | %19 |
-| Rigidbody + eklem | 0.032 mm | %25 |
-| Rigidbody + eklem, TGS çözücü | 0.013 mm | %0.6 |
+| Ağaç, halka zeminde kapanıyor | 0.02 mm, −%19 | Unity'de kurulamaz |
+| Ağaç, ortadaki çubuk dışarıda | 0.02 mm, +%3.0 | 0.39 mm, −%7.3 |
+| Ağaç, kenardaki çubuk dışarıda | 0.03 mm, +%2.5 | 0.15 mm, +%3.8 |
+| Ağaç, ortadaki çubuk dışarıda, TGS çözücü | 0.11 mm, +%89 | 55 mm, dağılıyor |
+| Ağaç, kenardaki çubuk dışarıda, TGS çözücü | 0.004 mm, +%8.7 | 0.02 mm, +%8.6 |
+| Rigidbody + eklem | 0.03 mm, −%25 | 0.39 mm, −%15 |
+| Rigidbody + eklem, TGS çözücü | 0.01 mm, −%0.6 | 0.14 mm, −%0.7 |
 
-Kapatıcı eklem halkayı bir arada tutuyor ama enerjiyi saniyede yaklaşık %2 oranında yutuyor. Kayıp yaklaşık olarak adımla orantılı: adım
-yarıya inince kayıp da yarıya iniyor.
+Varsayılan çözücüde (PGS) bir çubuğu dışarıda bırakmak, zeminde kapatmaktan daha iyi sonuç veriyor. Kalan hata adım küçüldükçe azalıyor.
+TGS'de ise ağaçla ayrı gövdeler birlikte kullanılınca mekanizma enerji kazanıyor, bir durumda da dağılıyor. Yalnız halkaya bakılırsa en
+iyisi son satırdır, ama o yöntem yük altında esniyor (yukarıdaki tablo).
 
 **Hız.** Altı eklemli kol ve yük için adım başına ArticulationBody 10 µs, Rigidbody + eklem 13 µs. Yineleme sayısı 50 olunca 37 µs.
 
@@ -128,9 +144,9 @@ Robotlar ArticulationBody ağaçlarıyla kurulur. Bunun sonuçları:
 
 1. **Birbirine sabitlenen parçalar tek gövdeye birleştirilir.** Kütleler ve eylemsizlikler paralel eksen teoremiyle toplanır. Oyuncunun
    60 parçalık robotu böylece eklem sayısı kadar gövdeye iner. Bu hem 64 sınırını hem de yapay esnemeyi ortadan kaldırır.
-2. **Halkalar bir ağaç ve kapatıcı eklemlerle kurulur.** Unity'de `ConfigurableJoint`, `connectedArticulationBody` ile bir uzva
-   bağlanabilir. Kapatıcı eklem yalnızca ağacın zaten kısıtlamadığı eksenleri kilitlemelidir. Enerji kaybı nedeniyle serbest salınan
-   mekanizmalar için uygun değildir; motorlu ve sürtünmeli kavrayıcılarda kabul edilebilir olup olmadığı V0.3'te ölçülecek.
+2. **Halkada bir parça ağacın dışında kalır.** Yükü taşımayan kenar çubuğu seçilir ve iki ucundan `ConfigurableJoint` ile uzuvlara
+   bağlanır. İkinci eklem yalnızca mekanizmanın zaten kısıtlamadığı eksenleri kilitler. Varsayılan çözücüde kalınır; bunun bedeli yönlü
+   sürtünme modellerini kullanamamaktır. Motorlu ve sürtünmeli kavrayıcıda yeterli olup olmadığı V0.3'te, Unity içinde ölçülecek.
 3. **Robotun yapısı simülasyon sırasında değişmez.** Ağaç, Build Mode'dan Simulation Mode'a geçerken bir kez kurulur. Aşırı yükte kırılan
    parçalar istersek ağacı o anda ikiye bölmemiz gerekir. Bu, ek iş isteyen bir özelliktir.
 4. **Kavranan nesneler Rigidbody'dir** ve robotla yalnızca temasla etkileşir.
