@@ -1,36 +1,34 @@
 # PhysX 4.1 çapraz doğrulaması
 
 Unity 6, `ArticulationBody` bileşenini PhysX 4'ün indirgenmiş koordinatlı (reduced coordinate) çözücüsüyle hesaplar.
-Bu klasör aynı test düzeneğini Unity olmadan, açık kaynak PhysX 4.1.1 ile kurar. Motor, denetleyici ve deney kodu
-Unity'de çalışanla aynıdır; yalnızca mekaniği hesaplayan parça değişir. Testler de aynı dosyadan gelir:
-`Assets/Titan/Tests/PlayMode/JointPlantTests.cs`, Unity'de `ArticulationBody` ile, burada PhysX 4.1.1 ile koşar.
+Bu klasör aynı çözücüyü Unity olmadan, açık kaynak PhysX 4.1.1 ile çalıştırır. İçinde iki program var.
 
-**Neyi gösterir:** Seçilen gövde ağacı, zaman adımı, sönüm ayarları ve tork uygulama biçimi bu çözücüde doğru sonuç veriyor.
-**Neyi göstermez:** Unity'nin kendisinin doğru kurulduğunu. Onu `Assets/Titan/Tests/PlayMode` altındaki testler denetler.
+**Test düzeneği (`titan_physx.cpp`).** Robot kolunu Unity'deki gibi kurar. Motor, denetleyici ve deney kodu Unity'de çalışanla aynıdır;
+yalnızca mekaniği hesaplayan parça değişir. Testler de aynı dosyadan gelir: `Assets/Titan/Tests/PlayMode/JointPlantTests.cs`, Unity'de
+`ArticulationBody` ile, burada PhysX 4.1.1 ile koşar.
+
+- **Neyi gösterir:** Seçilen gövde ağacı, zaman adımı, sönüm ayarları ve tork uygulama biçimi bu çözücüde doğru sonuç veriyor.
+- **Neyi göstermez:** Unity'nin kendisinin doğru kurulduğunu. Onu `Assets/Titan/Tests/PlayMode` altındaki testler denetler.
+
+**Yöntem karşılaştırması (`compare_joints.cpp`).** Aynı mekanizmaları bir kez tek ağaç (Unity'de `ArticulationBody`), bir kez ayrı gövdeler
+ve kısıtlar (`Rigidbody` + `ConfigurableJoint`) olarak kurup esnemeyi, enerji hatasını ve hızı ölçer. Bir test değildir; tablo basar.
+
+Sonuçlar ve yorumları [PHYSICS_MODEL.md](../../Documentation/PHYSICS_MODEL.md) içindedir: karşılaştırma bölüm 3'te, doğrulama bölüm 9'da.
 
 ## Çalıştırma
 
 64 bit Linux, `clang++`, `ninja`, Python 3.12+ ve .NET 8 SDK gerekir. Kaynaklar (BSD-3-Clause) crates.io üzerinden iner ve
-SHA-256 özetiyle denetlenir.
+SHA-256 özetiyle denetlenir. Komutlar `TITAN` klasöründe çalıştırılır.
 
 ```bash
 python3 Validation/PhysX/build.py
+
+# testler
 export TITAN_PHYSX="$PWD/Validation/PhysX/build/libtitan_physx.so"
 dotnet test Dotnet/Titan.PhysX.Tests
+
+# yöntem karşılaştırması, 10 saniyeden kısa sürer
+Validation/PhysX/build/compare_joints
 ```
 
 `TITAN_PHYSX` ayarlı değilse testler başarısız olmaz, atlanır.
-
-## Sonuçlar
-
-1 ms adım, Unity'nin varsayılan yineleme sayıları (6 konum, 1 hız):
-
-| Deney | Hesap | PhysX 4.1.1 |
-|---|---|---|
-| Küçük salınım periyodu | 1,38155 s | 1,38158 s |
-| 20 N·m motorla yatay tutma torku | 12,2625 N·m | 12,2623 N·m |
-| Yükü tutabilen en küçük motor | 12,2625 N·m | 12,275 N·m (arama aralığı 0,01 N·m) |
-| 10 N·m motor | tutamaz | tutamadı |
-| 2 s serbest düşüş, tam çözüme en büyük uzaklık | 0° | 0,18° |
-| Aynı düşüş, Unity'nin varsayılan 20 ms adımıyla | 0° | 3,69° |
-| 60 s serbest salınımda enerji hatası | %0 | %0,20 |

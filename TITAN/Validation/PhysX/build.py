@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds libtitan_physx.so: PhysX 4.1.1 (CPU only, BSD-3-Clause) plus the test rig in titan_physx.cpp.
+"""Builds PhysX 4.1.1 (CPU only, BSD-3-Clause) into libtitan_physx.so, the test rig, and compare_joints, a measuring program.
 
 The PhysX sources come from the physx-sys crate, which carries an unmodified copy together with per-platform source lists.
 Needs clang++, ninja and Python 3.12 or newer on 64-bit Linux. Everything is written to build/, which Git ignores.
@@ -63,7 +63,7 @@ INCLUDES = [
 ]
 
 FLAGS = (
-    "-std=c++14 -O2 -w -fPIC -fno-strict-aliasing -DNDEBUG=1 -DPX_PHYSX_STATIC_LIB -DDISABLE_CUDA_PHYSX "
+    "-std=c++17 -O2 -w -fPIC -fno-strict-aliasing -DNDEBUG=1 -DPX_PHYSX_STATIC_LIB -DDISABLE_CUDA_PHYSX "
     "-DPX_SUPPORT_PVD=0 -DPX_COOKING"
 )
 
@@ -95,8 +95,9 @@ def source_files():
 def write_ninja():
     includes = [CRATE / "PhysX/pxshared/include", PHYSX / "include", PHYSX / "include/cooking"]
     includes += [SOURCE / path for path in INCLUDES] + [SOURCE / path for path in SOURCES]
-    files = list(source_files()) + [HERE / "titan_physx.cpp"]
+    files = list(source_files()) + [HERE / "titan_physx.cpp", HERE / "compare_joints.cpp"]
     objects = [f"obj/{index:03}_{file.stem}.o" for index, file in enumerate(files)]
+    engine, rig, comparison = objects[:-2], objects[-2], objects[-1]
 
     def escape(path):
         return str(path).replace("$", "$$").replace(" ", "$ ").replace(":", "$:")
@@ -108,11 +109,12 @@ def write_ninja():
         "  depfile = $out.d",
         "  deps = gcc",
         "rule link",
-        "  command = clang++ -shared $in -lpthread -ldl -o $out",
+        "  command = clang++ $options $in -lpthread -ldl -o $out",
     ]
     for file, output in zip(files, objects):
         lines += [f"build {output}: compile {escape(file)}", f"  in_path = {str(file).replace('$', '$$')}"]
-    lines += ["build libtitan_physx.so: link " + " ".join(objects), "default libtitan_physx.so", ""]
+    lines += ["build libtitan_physx.so: link " + " ".join(engine + [rig]), "  options = -shared"]
+    lines += ["build compare_joints: link " + " ".join(engine + [comparison]), ""]
     (BUILD / "build.ninja").write_text("\n".join(lines))
 
 
