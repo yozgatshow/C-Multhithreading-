@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(TitanAssets)Simulation/**/*.cs" LinkBase="Simulation" />
+    <ProjectReference Include="../Titan.Core/Titan.Core.csproj" />
+  </ItemGroup>
+</Project>

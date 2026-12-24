@@ -1,0 +1,12 @@
+<Project>
+  <!-- Compiles the engine-independent Unity assemblies with the .NET SDK. Language and API level match Unity 6. -->
+  <PropertyGroup>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TitanAssets>$(MSBuildThisFileDirectory)../Assets/Titan/</TitanAssets>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>

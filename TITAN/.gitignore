@@ -1,0 +1,40 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/AssetStoreTools*
+/*.csproj
+/*.sln
+/*.slnx
+/*.suo
+/*.user
+/*.pidb
+/*.booproj
+/*.unityproj
+/*.pdb
+/*.mdb
+.vs/
+.vscode/
+.idea/
+.gradle/
+sysinfo.txt
+crashlytics-build.properties
+
+# .NET test harness
+/Dotnet/**/bin/
+/Dotnet/**/obj/
+/Dotnet/**/TestResults/
+
+# Firmware (the installed image under Assets/StreamingAssets is tracked on purpose)
+/Firmware/build/
+
+# Renode writes these next to its scripts
+*.renode-lock
+
+.DS_Store
