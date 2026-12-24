@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Titan.Core;
 using Titan.Simulation.Control;
+using Titan.Simulation.Design;
 using Titan.Simulation.Electrical;
 using Titan.Simulation.Mechanics;
 using Titan.Simulation.Sensors;
@@ -54,6 +55,32 @@ namespace Titan.Tests
 
             Assert.That(largestError, Is.EqualTo(expectedError).Within(20).Percent);
             Assert.That(largestError, Is.LessThan(0.065));
+        }
+
+        /// <summary>
+        /// Covers the range of the panel, from motors that barely cope to gearboxes that leave the arm almost no speed. The latter once
+        /// looked overloaded, because the motion profile ran ahead of what the supply voltage allows.
+        /// </summary>
+        [Test]
+        public void EveryDriveThatCanCarryItsLoad_ArrivesWithoutAStallWarning()
+        {
+            foreach (double motorTorque in new[] { 0.5, 5.0, 20.0, 60.0 })
+            {
+                foreach (double gearRatio in new[] { 1.0, 10.0, 100.0 })
+                {
+                    foreach (double armLength in new[] { 0.2, 1.0 })
+                    {
+                        foreach (double payloadMass in new[] { 0.0, 10.0 })
+                        {
+                            CheckLift(ArmPresets.Lift
+                                .With(ArmParameter.MotorTorque, motorTorque)
+                                .With(ArmParameter.GearRatio, gearRatio)
+                                .With(ArmParameter.ArmLength, armLength)
+                                .With(ArmParameter.PayloadMass, payloadMass));
+                        }
+                    }
+                }
+            }
         }
 
         [Test]
@@ -212,6 +239,39 @@ namespace Titan.Tests
 
             // The 14-bit encoder makes some ripple unavoidable. Limit: 5 % of the motor's peak current of 10 A.
             Assert.That(deviation, Is.LessThan(0.5));
+        }
+
+        private static void CheckLift(ArmDesign design)
+        {
+            const double TorqueReserve = 1.15;
+            const double SettlingTime = 3.0;
+            GearedMotor drive = design.CreateDrive();
+            SingleAxisArm arm = design.CreateArm();
+            if (drive.PeakJointTorque < TorqueReserve * arm.HorizontalGravityTorque)
+            {
+                return;
+            }
+
+            string name = $"{design[ArmParameter.MotorTorque]} N·m, {design[ArmParameter.GearRatio]}:1, "
+                + $"{design[ArmParameter.ArmLength]} m, {design[ArmParameter.PayloadMass]} kg";
+            var simulation = new JointSimulation(new RigidArmPlant(arm), drive, new LocalJointController(0.001));
+            simulation.Start(design.StartAngle, design.CreateControllerConfig(), design.Target);
+
+            double usableSpeed = Math.Min(design.Target.Speed, 0.6 * drive.NoLoadJointSpeed);
+            double end = SettlingTime + (design.Target.Angle - design.StartAngle) / usableSpeed;
+            double highestAngle = double.MinValue;
+            while (simulation.Time < end)
+            {
+                ref readonly TelemetrySample sample = ref simulation.Step();
+                highestAngle = Math.Max(highestAngle, sample.Angle);
+                if ((sample.Status & JointStatusFlags.Stalled) != 0)
+                {
+                    Assert.Fail($"{name}: stall warning at {sample.Time:0.000} s");
+                }
+            }
+
+            Assert.That(simulation.Controller.Status.Has(JointStatusFlags.AtTarget), Is.True, name);
+            Assert.That(Units.RadiansToDegrees(highestAngle - design.Target.Angle), Is.LessThan(3.0), name);
         }
     }
 }

@@ -79,6 +79,7 @@ typedef struct {
     float integral;
     float current_reference;
     float voltage_trim;
+    float supply_voltage;
     float stall_level;
 
     uint8_t encoder_errors;

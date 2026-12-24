@@ -97,7 +97,7 @@ static void send(uint8_t type, const uint8_t *payload, uint8_t length)
 {
     uint8_t frame[HP_MAX_FRAME];
     const size_t size = hp_encode(type, payload, length, frame, sizeof(frame));
-    /* A full transmit buffer drops the message; telemetry is periodic and the host repeats commands. */
+    /* A full transmit buffer drops the message: telemetry is periodic, and the host reports a missing acknowledgement as an error. */
     (void)board_uart_write(frame, size);
 }
 

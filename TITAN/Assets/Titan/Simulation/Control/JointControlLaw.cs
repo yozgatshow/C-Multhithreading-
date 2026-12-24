@@ -54,6 +54,7 @@ namespace Titan.Simulation.Control
         private float _integral;
         private float _currentReference;
         private float _voltageTrim;
+        private float _supplyVoltage;
         private float _stallLevel;
         private bool _torqueLimited;
         private bool _stalled;
@@ -119,7 +120,7 @@ namespace Titan.Simulation.Control
             if (!active || !_wasActive)
             {
                 // Also runs on the first active period, so the profile always starts from the measured angle.
-                SynchroniseWithJoint();
+                SynchroniseWithJoint(busVoltage);
             }
 
             _wasActive = active;
@@ -187,8 +188,10 @@ namespace Titan.Simulation.Control
             }
         }
 
-        private void SynchroniseWithJoint()
+        private void SynchroniseWithJoint(float busVoltage)
         {
+            // Taken while the bridge is off, so neither the load nor the ripple of the motor disturbs it.
+            _supplyVoltage = busVoltage;
             _profileAngle = _angle;
             _profileSpeed = _speed;
             _integral = 0.0f;
@@ -200,10 +203,20 @@ namespace Titan.Simulation.Control
             _atTarget = false;
         }
 
+        /// <summary>
+        /// The speed at which the supply can still push the full current through the winding. A faster profile would leave the joint
+        /// behind, and that looks like a load that is too heavy. At least half of the voltage goes to speed, whatever the winding needs.
+        /// </summary>
+        private float HighestProfileSpeed()
+        {
+            float supply = MaxDuty * _supplyVoltage;
+            return Math.Max(supply - _resistance * _maxCurrent, 0.5f * supply) / _backEmf;
+        }
+
         private float AdvanceProfile()
         {
             float step = _maxAcceleration * _period;
-            float desired = _targetSpeed;
+            float desired = Clamp(_targetSpeed, HighestProfileSpeed());
             if (_mode == JointTargetMode.Position)
             {
                 float remaining = _targetAngle - _profileAngle;
@@ -216,7 +229,7 @@ namespace Titan.Simulation.Control
                 }
 
                 float stoppingSpeed = (float)Math.Sqrt(2.0f * _maxAcceleration * distance);
-                desired = Math.Min(_targetSpeed, stoppingSpeed);
+                desired = Math.Min(desired, stoppingSpeed);
                 if (remaining < 0.0f)
                 {
                     desired = -desired;

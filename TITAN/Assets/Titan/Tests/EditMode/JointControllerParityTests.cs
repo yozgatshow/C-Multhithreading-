@@ -18,7 +18,7 @@ namespace Titan.Tests
         {
             var law = new JointControlLaw(0.001);
             string[] rows = File.ReadAllLines(TracePath());
-            Assert.That(rows.Length, Is.EqualTo(1001));
+            Assert.That(rows.Length, Is.EqualTo(2601));
 
             for (int step = 0; step < rows.Length - 1; step++)
             {
@@ -43,12 +43,16 @@ namespace Titan.Tests
                     law.SetTarget(JointTarget.Position(0.3, 1.5));
                     law.SetEnabled(true);
                     break;
-                case 600:
+                case 800:
                     law.SetTarget(JointTarget.Velocity(-2.0));
                     break;
-                case 820:
+                case 1020:
+                    law.Configure(new JointControllerConfig(0.58333333, 18.0, 20.0, 0.4, 10.0, 20.0, 20.0, 120.0));
                     law.ClearFaults();
-                    law.SetTarget(JointTarget.Position(0.0, 3.0));
+                    law.SetTarget(JointTarget.Position(0.4, 3.0));
+                    break;
+                case 1400:
+                    law.Configure(new JointControllerConfig(0.58333333, 1.0, 1.0, 0.4, 10.0, 2.0, 20.0, 120.0));
                     break;
             }
         }

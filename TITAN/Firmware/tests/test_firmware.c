@@ -47,6 +47,29 @@ static const jc_config_t strong_motor = {
     .max_temperature = 120.0f,
 };
 
+/* A tenth of the speed for ten times the torque, less the losses of the gearbox. */
+static const jc_config_t geared_motor = {
+    .inertia = ARM_INERTIA,
+    .torque_per_amp = 18.0f,
+    .back_emf = 20.0f,
+    .resistance = 0.4f,
+    .max_current = 10.0f,
+    .max_acceleration = 20.0f,
+    .bandwidth = 20.0f,
+    .max_temperature = 120.0f,
+};
+
+static const jc_config_t weak_motor = {
+    .inertia = ARM_INERTIA,
+    .torque_per_amp = 1.0f,
+    .back_emf = 1.0f,
+    .resistance = 0.4f,
+    .max_current = 10.0f,
+    .max_acceleration = 2.0f,
+    .bandwidth = 20.0f,
+    .max_temperature = 120.0f,
+};
+
 static jc_inputs_t sense(const plant_t *plant)
 {
     /* Same quantisation as the encoder and the current channel. */
@@ -175,12 +198,30 @@ static void test_strong_motor_holds_and_weak_motor_does_not(void)
     CHECK((jc_status(&jc) & JC_STATUS_AT_TARGET) != 0u);
     CHECK(fabsf(jc.current_reference * strong_motor.torque_per_amp - ARM_GRAVITY_TORQUE) < 0.3f);
 
-    jc_config_t weak_motor = strong_motor;
-    weak_motor.torque_per_amp = 1.0f;
-    weak_motor.back_emf = 1.0f;
     CHECK(hold_for(&weak_motor, 4.0f, &jc) > 0.5f);
     CHECK((jc_status(&jc) & JC_STATUS_STALLED) != 0u);
     CHECK((jc_status(&jc) & JC_STATUS_AT_TARGET) == 0u);
+}
+
+static void test_the_profile_never_outruns_the_supply_voltage(void)
+{
+    joint_controller_t jc;
+    plant_t plant = {.temperature = 25.0f};
+    jc_init(&jc);
+    CHECK(jc_configure(&jc, &geared_motor));
+    CHECK(jc_set_target(&jc, JC_MODE_POSITION, 0.8f, 3.0f)); /* the motor reaches 1.2 rad/s without load */
+    jc_set_enabled(&jc, true);
+    bool stalled = false;
+    float highest_angle = 0.0f;
+    for (int i = 0; i < 1500; i++) {
+        const jc_inputs_t in = sense(&plant);
+        move_plant(&plant, &geared_motor, jc_step(&jc, &in));
+        stalled |= (jc_status(&jc) & JC_STATUS_STALLED) != 0u;
+        highest_angle = fmaxf(highest_angle, plant.angle);
+    }
+    CHECK(!stalled);
+    CHECK((jc_status(&jc) & JC_STATUS_AT_TARGET) != 0u);
+    CHECK(highest_angle < 0.8f + 0.0175f); /* 1 degree; a profile that runs ahead overshoots by 11 */
 }
 
 static void test_bad_commands_change_nothing(void)
@@ -228,30 +269,39 @@ static void test_faults_switch_the_bridge_off_until_cleared(void)
     CHECK(jc.faults == JC_FAULT_OVER_CURRENT);
 }
 
-/* One scripted run that visits every branch of the controller. Calls visit() for each period. */
+#define TRACE_STEPS 2600
+
+/* One scripted run through everything the controller does in normal use. Calls visit() for each period. */
 static void run_trace(void (*visit)(int step, const jc_inputs_t *in, const jc_output_t *out, uint8_t status, void *context),
                       void *context)
 {
     joint_controller_t jc;
     plant_t plant = {.angle = -0.4f, .temperature = 25.0f};
+    const jc_config_t *motor = &strong_motor;
     jc_init(&jc);
-    for (int step = 0; step < 1000; step++) {
+    for (int step = 0; step < TRACE_STEPS; step++) {
         switch (step) {
-        case 0:
-            jc_configure(&jc, &strong_motor);
+        case 0: /* moves and arrives */
+            jc_configure(&jc, motor);
             jc_set_target(&jc, JC_MODE_POSITION, 0.3f, 1.5f);
             jc_set_enabled(&jc, true);
             break;
-        case 600:
+        case 800:
             jc_set_target(&jc, JC_MODE_VELOCITY, 0.0f, -2.0f);
             break;
-        case 800:
+        case 1000: /* overheats and drops the arm */
             plant.temperature = 130.0f;
             break;
-        case 820:
+        case 1020: /* asks for more speed than the supply allows */
             plant.temperature = 25.0f;
+            motor = &geared_motor;
+            jc_configure(&jc, motor);
             jc_clear_faults(&jc);
-            jc_set_target(&jc, JC_MODE_POSITION, 0.0f, 3.0f);
+            jc_set_target(&jc, JC_MODE_POSITION, 0.4f, 3.0f);
+            break;
+        case 1400: /* gives way under the load */
+            motor = &weak_motor;
+            jc_configure(&jc, motor);
             break;
         default:
             break;
@@ -259,7 +309,7 @@ static void run_trace(void (*visit)(int step, const jc_inputs_t *in, const jc_ou
         const jc_inputs_t in = sense(&plant);
         const jc_output_t out = jc_step(&jc, &in);
         visit(step, &in, &out, jc_status(&jc), context);
-        move_plant(&plant, &strong_motor, out);
+        move_plant(&plant, motor, out);
     }
 }
 
@@ -313,6 +363,7 @@ int main(int argc, char **argv)
     test_damaged_frames_are_rejected_and_the_parser_recovers();
     test_encoder_frames();
     test_strong_motor_holds_and_weak_motor_does_not();
+    test_the_profile_never_outruns_the_supply_voltage();
     test_bad_commands_change_nothing();
     test_faults_switch_the_bridge_off_until_cleared();
     if (argc == 2) {

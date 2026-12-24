@@ -145,8 +145,10 @@ static void check_faults(joint_controller_t *jc, const jc_inputs_t *in)
     }
 }
 
-static void synchronise_with_joint(joint_controller_t *jc)
+static void synchronise_with_joint(joint_controller_t *jc, float bus_voltage)
 {
+    /* Taken while the bridge is off, so neither the load nor the ripple of the motor disturbs it. */
+    jc->supply_voltage = bus_voltage;
     jc->profile_angle = jc->angle;
     jc->profile_speed = jc->speed;
     jc->integral = 0.0f;
@@ -158,11 +160,19 @@ static void synchronise_with_joint(joint_controller_t *jc)
     jc->at_target = false;
 }
 
+/* The speed at which the supply can still push the full current through the winding. A faster profile would leave the joint behind,
+ * and that looks like a load that is too heavy. At least half of the voltage goes to speed, whatever the winding needs. */
+static float highest_profile_speed(const joint_controller_t *jc)
+{
+    const float supply = MAX_DUTY * jc->supply_voltage;
+    return fmaxf(supply - jc->config.resistance * jc->config.max_current, 0.5f * supply) / jc->config.back_emf;
+}
+
 /* Trapezoidal profile. Returns the acceleration used as feed-forward. */
 static float advance_profile(joint_controller_t *jc)
 {
     const float step = jc->config.max_acceleration * JC_PERIOD_S;
-    float desired = jc->target_speed;
+    float desired = clampf(jc->target_speed, highest_profile_speed(jc));
     if (jc->mode == JC_MODE_POSITION) {
         const float remaining = jc->target_angle - jc->profile_angle;
         const float distance = fabsf(remaining);
@@ -172,7 +182,7 @@ static float advance_profile(joint_controller_t *jc)
             return 0.0f;
         }
         const float stopping_speed = sqrtf(2.0f * jc->config.max_acceleration * distance);
-        desired = fminf(jc->target_speed, stopping_speed);
+        desired = fminf(desired, stopping_speed);
         if (remaining < 0.0f) {
             desired = -desired;
         }
@@ -249,7 +259,7 @@ jc_output_t jc_step(joint_controller_t *jc, const jc_inputs_t *in)
     const bool active = jc->configured && jc->enabled && jc->faults == 0;
     if (!active || !jc->was_active) {
         /* Also runs on the first active period, so the profile always starts from the measured angle. */
-        synchronise_with_joint(jc);
+        synchronise_with_joint(jc, in->bus_voltage);
     }
     jc->was_active = active;
     if (!active) {
