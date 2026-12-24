@@ -1,0 +1,17 @@
+{
+    "name": "Titan.Presentation",
+    "rootNamespace": "Titan.Presentation",
+    "references": [
+        "Titan.Core",
+        "Titan.Simulation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

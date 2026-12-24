@@ -6,6 +6,7 @@
         "Titan.Simulation",
         "Titan.Emulation",
         "Titan.Geometry",
+        "Titan.Presentation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

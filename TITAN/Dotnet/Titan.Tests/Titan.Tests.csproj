@@ -8,6 +8,7 @@
     <Compile Include="$(TitanAssets)Tests/EditMode/**/*.cs" LinkBase="EditMode" />
     <ProjectReference Include="../Titan.Emulation/Titan.Emulation.csproj" />
     <ProjectReference Include="../Titan.Geometry/Titan.Geometry.csproj" />
+    <ProjectReference Include="../Titan.Presentation/Titan.Presentation.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

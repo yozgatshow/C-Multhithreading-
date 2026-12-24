@@ -22,6 +22,14 @@ namespace Titan.Geometry.Models
 
         public static Vector3 LedPosition(int index) => new Vector3(-0.012f + 0.012f * index, Thickness + 0.0004f, 0.0205f);
 
+        /// <summary>One user LED around the origin, to be placed at <see cref="LedPosition"/>.</summary>
+        public static Model CreateLed()
+        {
+            var model = new Model();
+            model[Finish.IndicatorLight].AddBox(Vector3.Zero, LedSize);
+            return model;
+        }
+
         public static Model Create()
         {
             var model = new Model();

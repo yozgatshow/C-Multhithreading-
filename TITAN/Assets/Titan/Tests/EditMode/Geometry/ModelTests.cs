@@ -17,6 +17,8 @@ namespace Titan.Tests.Geometry
             yield return new TestCaseData(ArmModel.CreatePayload(0.0101f, 0.04f, "0.1 kg")).SetName("Model_SmallestPayload");
             yield return new TestCaseData(ArmModel.CreatePayload(0.1007f, 0.04f, "10.0 kg")).SetName("Model_LargestPayload");
             yield return new TestCaseData(NucleoBoardModel.Create()).SetName("Model_NucleoBoard");
+            yield return new TestCaseData(NucleoBoardModel.CreateLed()).SetName("Model_Led");
+            yield return new TestCaseData(CentreOfMassMarkerModel.Create()).SetName("Model_CentreOfMassMarker");
             yield return new TestCaseData(LaboratoryModel.CreateRoom()).SetName("Model_Room");
             yield return new TestCaseData(LaboratoryModel.CreateFurniture()).SetName("Model_Furniture");
         }

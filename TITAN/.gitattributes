@@ -1,0 +1,4 @@
+# Unity writes LF on every platform. Keep it that way, so files do not change when only their line endings differ.
+* text=auto eol=lf
+*.elf binary
+*.png binary

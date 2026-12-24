@@ -21,5 +21,11 @@ namespace Titan.Geometry.Models
         WallPaint,
         LightPanel,
         Display,
+
+        /// <summary>Overlay that belongs to the measurement and not to the laboratory.</summary>
+        Marker,
+
+        /// <summary>Small lamp whose colour the scene sets while it runs.</summary>
+        IndicatorLight,
     }
 }
