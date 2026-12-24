@@ -1,0 +1,23 @@
+{
+    "name": "Titan.Runtime",
+    "rootNamespace": "Titan.Runtime",
+    "references": [
+        "Titan.Core",
+        "Titan.Simulation",
+        "Titan.Emulation",
+        "Titan.Geometry",
+        "Titan.Presentation",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

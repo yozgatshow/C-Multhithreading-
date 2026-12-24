@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e3d96f62803951963a8ca62688be4de, type: 3}
+  m_Name: Laboratory Palette
+  m_EditorClassIdentifier: Titan.Runtime::Titan.Runtime.MaterialPalette
+  _entries:
+  - Finish: 0
+    Material: {fileID: 2100000, guid: e7f19f766e54f60c58daa9058c94ac88, type: 2}
+  - Finish: 1
+    Material: {fileID: 2100000, guid: 1180182b1935ca3ac3f9f9ab71cd184d, type: 2}
+  - Finish: 2
+    Material: {fileID: 2100000, guid: 9c1996507858b89950a6eb04402bccf0, type: 2}
+  - Finish: 3
+    Material: {fileID: 2100000, guid: 8bd7c2384eb7e27e757d29d3c4c7fd94, type: 2}
+  - Finish: 4
+    Material: {fileID: 2100000, guid: e1a30d05db06e83c5fd5268718fa79f4, type: 2}
+  - Finish: 5
+    Material: {fileID: 2100000, guid: 686206881e5b24301c35dfefb358eab9, type: 2}
+  - Finish: 6
+    Material: {fileID: 2100000, guid: 25d89c27eed3747f76548ea456378556, type: 2}
+  - Finish: 7
+    Material: {fileID: 2100000, guid: 16c99ffb38a2d48d1a2d864a444dc0bd, type: 2}
+  - Finish: 8
+    Material: {fileID: 2100000, guid: 2f7ba1b7c9b813e9a96c31bed748c6dc, type: 2}
+  - Finish: 9
+    Material: {fileID: 2100000, guid: f8fa48a9f0199df0481a9caea66531d2, type: 2}
+  - Finish: 10
+    Material: {fileID: 2100000, guid: d2661d5fb4e4d767728c78041f3395d1, type: 2}
+  - Finish: 11
+    Material: {fileID: 2100000, guid: 231eee2c9d59f864439c18cb2c97815c, type: 2}
+  - Finish: 12
+    Material: {fileID: 2100000, guid: 26fdd148c583a3f46697152523788864, type: 2}
+  - Finish: 13
+    Material: {fileID: 2100000, guid: 85cca2552826a3920898632a7052f160, type: 2}
+  - Finish: 14
+    Material: {fileID: 2100000, guid: b5b9f4c225d4bd4766a20f582cfc822c, type: 2}
+  - Finish: 15
+    Material: {fileID: 2100000, guid: 5a1e085d8c5c151fdc379d41ebd0b3aa, type: 2}
+  - Finish: 16
+    Material: {fileID: 2100000, guid: aec12e4c4eff47a1335f445cc1d38b58, type: 2}
+  - Finish: 17
+    Material: {fileID: 2100000, guid: d8df8ba24d0efa6a2f7d89d03da4a4d7, type: 2}
+  - Finish: 18
+    Material: {fileID: 2100000, guid: 9617cbfd8a0ceb890d2eebab6a13a103, type: 2}
+  - Finish: 19
+    Material: {fileID: 2100000, guid: b00cbc3a48f198dbd1aee6c3cac1ce2d, type: 2}

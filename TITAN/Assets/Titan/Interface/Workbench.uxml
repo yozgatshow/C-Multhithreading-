@@ -1,0 +1,116 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- Texts that start with # are names from UiText.cs and are translated at runtime. -->
+    <ui:Style src="Workbench.uss" />
+    <ui:VisualElement name="viewport" class="viewport" />
+    <ui:VisualElement class="layout" picking-mode="Ignore">
+        <ui:VisualElement class="top-bar">
+            <ui:Label text="TITAN" class="wordmark" />
+            <ui:Label text="#ExperimentTitle" class="experiment-title" />
+            <ui:VisualElement class="spacer" />
+            <ui:Label text="#Experiments" class="caption" />
+            <ui:VisualElement class="segments">
+                <ui:Button name="preset-strong-motor" text="#PresetStrongMotor" class="segment" />
+                <ui:Button name="preset-weak-motor" text="#PresetWeakMotor" class="segment" />
+                <ui:Button name="preset-geared-motor" text="#PresetGearedMotor" class="segment" />
+                <ui:Button name="preset-lift" text="#PresetLift" class="segment" />
+            </ui:VisualElement>
+            <ui:VisualElement class="spacer" />
+            <ui:Label text="#Controller" class="caption" />
+            <ui:VisualElement class="segments">
+                <ui:Button name="controller-local" text="C#" class="segment" />
+                <ui:Button name="controller-emulated" text="STM32F429ZI" class="segment" />
+            </ui:VisualElement>
+            <ui:VisualElement class="segments segments--last">
+                <ui:Button name="language-turkish" text="TR" class="segment" />
+                <ui:Button name="language-english" text="EN" class="segment" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="middle" picking-mode="Ignore">
+            <ui:VisualElement class="side-panel side-panel--left">
+                <ui:Label text="#Mechanics" class="group-title" />
+                <ui:VisualElement name="mechanics" />
+                <ui:Label text="#Drive" class="group-title" />
+                <ui:VisualElement name="drive" />
+                <ui:Label text="#RestartNote" class="group-note group-note--below" />
+                <ui:Label text="#Motion" class="group-title" />
+                <ui:VisualElement name="motion" />
+                <ui:Label text="#LiveNote" class="group-note group-note--below" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="view-area" picking-mode="Ignore">
+                <ui:VisualElement class="segments view-tools">
+                    <ui:Button name="view-home" class="segment tool"><ui:Label text="#ViewHome" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="view-front" class="segment tool"><ui:Label text="#ViewFront" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="view-side" class="segment tool"><ui:Label text="#ViewSide" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="view-top" class="segment tool"><ui:Label text="#ViewTop" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="view-focus" class="segment tool"><ui:Label text="#ViewFocus" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="centre-of-mass" class="segment tool"><ui:Label text="#CentreOfMass" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="side-panel side-panel--right">
+                <ui:VisualElement class="condition">
+                    <ui:VisualElement name="condition-lamp" class="condition__lamp" />
+                    <ui:Label name="condition" class="condition__text" />
+                </ui:VisualElement>
+
+                <ui:Label text="#Simulated" class="group-title" />
+                <ui:Label text="#SimulatedNote" class="group-note" />
+                <ui:VisualElement class="readout"><ui:Label text="#Angle" class="readout__name" /><ui:Label name="angle" class="readout__value" /><ui:Label text="°" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#Velocity" class="readout__name" /><ui:Label name="velocity" class="readout__value" /><ui:Label text="°/s" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#JointTorque" class="readout__name" /><ui:Label name="joint-torque" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#Current" class="readout__name" /><ui:Label name="current" class="readout__value" /><ui:Label text="A" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#Voltage" class="readout__name" /><ui:Label name="voltage" class="readout__value" /><ui:Label text="V" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#ElectricalPower" class="readout__name" /><ui:Label name="electrical-power" class="readout__value" /><ui:Label text="W" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#WindingTemperature" class="readout__name" /><ui:Label name="winding-temperature" class="readout__value" /><ui:Label text="°C" class="readout__unit" /></ui:VisualElement>
+
+                <ui:Label text="#Calculated" class="group-title" />
+                <ui:Label text="#CalculatedNote" class="group-note" />
+                <ui:VisualElement class="readout"><ui:Label text="#TorqueNeededLevel" class="readout__name" /><ui:Label name="torque-needed-level" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#TorqueNeeded" class="readout__name" /><ui:Label name="torque-needed" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#TorqueAvailable" class="readout__name" /><ui:Label name="torque-available" class="readout__value" /><ui:Label text="N·m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#CentreOfMassDistance" class="readout__name" /><ui:Label name="centre-of-mass-distance" class="readout__value" /><ui:Label text="m" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#Inertia" class="readout__name" /><ui:Label name="inertia" class="readout__value" /><ui:Label text="kg·m²" class="readout__unit" /></ui:VisualElement>
+
+                <ui:Label text="#Estimated" class="group-title" />
+                <ui:Label text="#EstimatedNote" class="group-note" />
+                <ui:VisualElement class="readout"><ui:Label text="#EstimatedAngle" class="readout__name" /><ui:Label name="estimated-angle" class="readout__value" /><ui:Label text="°" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#EstimatedVelocity" class="readout__name" /><ui:Label name="estimated-velocity" class="readout__value" /><ui:Label text="°/s" class="readout__unit" /></ui:VisualElement>
+                <ui:VisualElement class="readout"><ui:Label text="#MeasuredCurrent" class="readout__name" /><ui:Label name="measured-current" class="readout__value" /><ui:Label text="A" class="readout__unit" /></ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="dock">
+            <ui:VisualElement class="transport">
+                <ui:VisualElement class="transport__row">
+                    <ui:Button name="play" class="segment play">
+                        <ui:VisualElement name="play-icon" class="icon" picking-mode="Ignore" />
+                        <ui:VisualElement name="pause-icon" class="icon" picking-mode="Ignore" />
+                        <ui:Label name="play-text" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Label name="time" class="time" />
+                </ui:VisualElement>
+                <ui:VisualElement class="transport__row">
+                    <ui:VisualElement class="segments segments--fill">
+                        <ui:Button name="step" class="segment tool"><ui:VisualElement name="step-icon" class="icon icon--small" picking-mode="Ignore" /><ui:Label text="#Step" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="reset" class="segment tool"><ui:VisualElement name="reset-icon" class="icon icon--small" picking-mode="Ignore" /><ui:Label text="#Reset" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="save-csv" text="#SaveCsv" class="segment" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="transport__row">
+                    <ui:Label text="#Speed" class="caption" />
+                    <ui:VisualElement name="speeds" class="segments segments--fill" />
+                </ui:VisualElement>
+                <ui:Label name="falling-behind" text="#FallingBehind" class="warning" />
+            </ui:VisualElement>
+            <ui:VisualElement name="charts" class="charts" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="status-bar">
+            <ui:Label name="controller-state" class="status-bar__text" />
+            <ui:VisualElement class="spacer" />
+            <ui:Label name="message" class="status-bar__text" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
