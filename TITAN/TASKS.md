@@ -6,9 +6,13 @@ Projenin kaldığı yer burasıdır. Yeni bir oturum önce bu dosyayı, sonra [A
 
 24 Aralık 2026, sürüm 0.1.0 üzerinde çalışılıyor.
 
-- **Var:** motorlu tek eksenli kol, 12.2625 N·m deneyi, STM32F429ZI firmware'i, Renode köprüsü, laboratuvar, panel, grafikler, testler, belgeler.
-- **Doğrulandı:** hesaplar, denetim, firmware ve fizik deneyleri Unity'nin dışında. Sonuçlar: [TESTING.md](Documentation/TESTING.md#1-son-durum).
-- **Doğrulanmadı:** proje Unity'de hiç açılmadı. Görüntü, panel ve kare hızı bilinmiyor.
+- **Var:** motorlu tek eksenli kol, 12.2625 N·m deneyi, STM32F429ZI firmware'i, Renode köprüsü, laboratuvar, panel, grafikler, telefon
+  tarayıcısı için sürüm, testler, belgeler.
+- **Doğrulandı:** hesaplar, denetim, firmware ve fizik deneyleri Unity'nin dışında; telefon sürümü bilgisayardaki tarayıcılarda. Sonuçlar:
+  [TESTING.md](Documentation/TESTING.md#1-son-durum).
+- **Doğrulanmadı:** proje Unity'de hiç açılmadı. Görüntü, panel ve kare hızı bilinmiyor. Telefon sürümü gerçek bir iPhone'da denenmedi.
+- **Telefon sayfası:** proje sahibinin claude.ai hesabında "TITAN: Robot kolu deneyi" adlı özel sayfa. Yalnızca kendisi açabilir.
+  [Nasıl güncellenir](AGENTS.md#5-sık-yapılan-işler)
 - **Sıradaki iş:** aşağıdaki 1 numara.
 
 ## Sıradaki işler (V0.1)
@@ -19,7 +23,7 @@ Sırayla yapılır. Bir iş, altındaki ölçüt sağlanınca biter.
    - Bitti: [ilk açılış listesi](Documentation/TESTING.md#4-unityde-ilk-açılış) tamam, 17 Play Mode testi geçti, bulunan hatalar düzeltildi.
 2. **Performans ölçümü.** Gereken: hedef alınacak bilgisayar.
    - Bitti: 1080p'de kare süresi ve `Workbench.Update` süresi profiler ile ölçüldü, sonuç ve donanım belgeye yazıldı.
-3. **Tasarımı kaydetme ve yükleme.** [Dosya önerisi](Documentation/TECHNICAL_DESIGN_DOCUMENT.md#7-öneri-tasarım-dosyası).
+3. **Tasarımı kaydetme ve yükleme.** [Dosya önerisi](Documentation/TECHNICAL_DESIGN_DOCUMENT.md#8-öneri-tasarım-dosyası).
    - Bitti: kaydedilen dokuz parametre aynen geri geliyor; bozuk, sınır dışı ve yeni sürüm dosyalar oyunu bozmadan anlaşılır hata veriyor.
 4. **Parça tanımları.** Taban, motorlu eklem, kol ve yük için ScriptableObject tanımı; çalışma zamanı durumu ayrı. Önce soru 3 kararlaştırılmalı.
    - Bitti: dört parçanın kütlesi ve ölçüleri tanımdan geliyor, referans deney aynı sonucu veriyor.
@@ -29,6 +33,8 @@ Sırayla yapılır. Bir iş, altındaki ölçüt sağlanınca biter.
    - Bitti: her `UiText` satırının iki dilde açıklaması var; eksikse test başarısız.
 7. **Daraltılabilen paneller ve ortografik/izometrik görünüm.**
    - Bitti: paneller kapanınca 3B alan büyüyor, görünümler kısayolla açılıyor.
+8. **iPhone'da ilk deneme.** Ötekileri beklemez. Gereken: iOS 16.4 veya yenisi olan bir iPhone.
+   - Bitti: [telefon listesi](Documentation/TESTING.md#5-iphoneda-ilk-deneme) tamam, bulunan hatalar düzeltildi.
 
 ## Birlikte karar verilecekler
 
@@ -47,6 +53,12 @@ Bunlar geri dönmesi pahalı kararlar. Şimdilik "seçilen" ile ilerlendi; onay 
 6. **Otomatik test.** Unity gerektirmeyen testler her gönderimde GitHub Actions'ta koşabilir; Unity lisansı gerekmez. Kurulmadı, istenirse
    eklenir.
 7. **Projenin lisansı.** Henüz seçilmedi. Başkalarıyla paylaşmadan önce seçilmeli.
+8. **iPhone: tarayıcı sürümü mü, gerçek uygulama mı?** Seçilen: tarayıcı sürümü. Hemen çalışır ve masaüstü projesine dokunmaz. Sınırı: V0.3'ün
+   çok eksenli ve temaslı robotları için tarayıcıda da çalışan bir fizik motoru gerekir. Diğer yol Unity'den iOS uygulaması:
+   - HDRP'den URP'ye geçilir. 20 malzeme, ışık ve efektler yeniden ayarlanır, masaüstü görüntüsü de değişir.
+   - Panel dokunmatik ekrana göre yeniden düzenlenir. STM32 emülasyonu telefonda yine olmaz.
+   - Derlemek için Xcode'lu bir Mac veya Unity Build Automation gerekir. Kendi telefonuna kurmak için ücretsiz Apple hesabı yeter, App Store
+     için ücretli Apple Developer Program gerekir.
 
 ## Bilinen sınırlar
 
@@ -58,6 +70,7 @@ Hata değil, bilinen eksikler. Fizikteki varsayımların tam listesi [PHYSICS_MO
 - Emülasyonda 4× hız, Renode'un ilk birkaç saniyesinde gerçek zamana yetişmeyebilir.
 - Firmware gerçek kartta hiç çalıştırılmadı.
 - Projede kayıt oynatma yok; CSV yalnızca son 10 saniyeyi içerir.
+- Telefon sürümünde STM32 emülasyonu, CSV kaydı ve klavye kısayolları yok.
 
 ## Bitti
 
@@ -68,4 +81,5 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 - [x] STM32F429ZI firmware'i ve Renode köprüsü
 - [x] ArticulationBody düzeneği ve doğrulama sahnesi (kod; Unity'de denenmedi)
 - [x] Laboratuvar, ışık, kamera, panel, grafikler (kod; Unity'de görülmedi)
+- [x] Telefon tarayıcısı için sürüm (gerçek iPhone'da denenmedi)
 - [x] Belgeler

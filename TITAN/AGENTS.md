@@ -32,7 +32,8 @@ Bunlardan birini bozan değişiklik yanlıştır veya önce konuşulmalıdır. G
 6. **Denetim yasası C'de ve C#'ta aynıdır** ([bölüm 5](#5-sık-yapılan-işler)).
 7. **Köprü bilgisayarın dışına açılmaz.** Yalnızca 127.0.0.1, tek kullanımlık parola, Renode her zaman `--console` ile. Renode'un öteki
    ekransız kipleri ağdaki herkese komut bağlantısı açar.
-8. **Ekrandaki her metin iki dildedir** ve `Translations.cs` içindedir.
+8. **Ekrandaki her metin iki dildedir** ve `Translations.cs` içindedir. Tek istisna telefon sayfasının açılış ve hata ekranıdır: o dosya daha
+   yüklenmemişken göründükleri için iki dil `index.html` içinde yan yana durur.
 9. **Kayıplar motor modelindedir.** `ArticulationBody` sönümü ve eklem sürtünmesi sıfır kalır, yoksa aynı kayıp iki kez sayılır.
 
 ## 3. Kod
@@ -43,6 +44,8 @@ Bunlardan birini bozan değişiklik yanlıştır veya önce konuşulmalıdır. G
 - Her adımda çalışan kodda bellek ayırma (bir test denetler).
 - Statik parça tanımı ScriptableObject, değişen durum ayrı sınıf (V0.1'in 4. işiyle başlar).
 - C firmware: `-Wall -Wextra -Werror -Wconversion`, dinamik bellek yok, kütüphane yok, `double` yok.
+- JavaScript yalnızca telefon sürümündedir (`Dotnet/Titan.Web/wwwroot`). Deneyle ilgili hiçbir şey hesaplamaz, C#'a sorar. Derleme aracı ve
+  paket yöneticisi yok; dosyalar tarayıcıya olduğu gibi gider.
 
 ## 4. Komutlar
 
@@ -54,6 +57,8 @@ dotnet test Dotnet/Titan.Tests --filter "TestCategory!=Renode"   # hızlı
 make -C Firmware test                                            # C testleri
 make -C Firmware install                                         # firmware'i derle
 make -C Firmware record-trace                                    # C–C# kaydı
+dotnet publish Dotnet/Titan.Web -c Release                       # telefon sürümünü derle
+node --test Dotnet/Titan.Web/phone.test.cjs                      # derlenen telefon sürümünün testleri
 ```
 
 `Titan.Runtime` ve Play Mode testleri yalnızca Unity'de derlenir. Unity yoksa bunların denenmediğini söyle.
@@ -69,9 +74,14 @@ make -C Firmware record-trace                                    # C–C# kaydı
 4. [PHYSICS_MODEL.md, bölüm 7'yi](Documentation/PHYSICS_MODEL.md#7-denetim) güncelle.
 
 **Panele parametre eklemek:** `ArmParameter` ve `ArmParameterInfo` → `ArmDesign` içinde kullan → `UiText` içine aynı adla ekle →
-`Translations` → `WorkbenchInterface.AddParameters`.
+`Translations` → `WorkbenchInterface.AddParameters` → telefon için `index.html` içindeki `data-parameters`.
 
-**Panele ölçüm eklemek:** `UiText` ve `Translations` → `Workbench.uxml` satırı → `ReadoutPanel`.
+**Panele ölçüm eklemek:** `UiText` ve `Translations` → `Workbench.uxml` satırı → `ReadoutPanel` → telefon için `Dotnet/Titan.Web/Workbench.cs`
+içindeki `Readings` ve `index.html` içindeki `data-readings`.
+
+**Telefon sayfasını güncellemek:** Baştan derle (önce `Dotnet/Titan.Web/bin` içindeki `publish` klasörünü sil), testlerini koştur. claude.ai'deki
+sayfa adıyla bulunur ("TITAN: Robot kolu deneyi"); `wwwroot` içindeki dosyalar aynı yollarla yeniden yüklenir. .NET dosyaları her derlemede
+değişir ve birbirini denetler, bu yüzden `dotnet` klasörü hep bütün olarak yüklenmelidir. Sayfayı başkalarına açmak proje sahibinin kararıdır.
 
 **Köprü mesajını değiştirmek:** `Emulation/Bridge/BridgeProtocol.cs` ile `StreamingAssets/TitanEmulation/HostLink.cs` birlikte değişir, sürüm
 numarası artar. Seri protokolde aynı kural `McuProtocol.cs` ile `host_protocol.h` için geçerlidir.

@@ -10,8 +10,9 @@ Sürüm numaraları [yol haritasındaki](Documentation/DEVELOPMENT_ROADMAP.md) s
 - Unity düzeneği: ArticulationBody, kendi fizik sahnesi, laboratuvar, HDRP ışığı, yörünge kamerası.
 - Panel: dokuz parametre, üç gruba ayrılmış ölçümler, açı ve tork grafikleri, hız ayarı, tek adım, CSV, Türkçe ve İngilizce.
 - STM32F429ZI firmware'i (C) ve Renode içinde kilit adımlı emülasyonu. Renode yoksa aynı denetim yasasının C# hâli çalışır.
+- Telefon sürümü: aynı C# kodu tarayıcıda WebAssembly olarak çalışır; dokunmatik panel ve three.js görüntüsü. STM32 emülasyonu ve CSV yok.
 - Testler: Unity'siz .NET testleri, PhysX 4.1.1 ile çapraz doğrulama, firmware birim testleri, ST tanım dosyasıyla yazmaç denetimi. Unity Play
-  Mode testleri yazıldı ama henüz koşturulmadı.
+  Mode testleri yazıldı ama henüz koşturulmadı. Telefon sürümü gerçek dokunmalarla, telefon boyutundaki bir tarayıcıda.
 - Belgeler.
 
 ### Geliştirirken bulunan ve düzeltilen hatalar
@@ -29,3 +30,6 @@ Aynı tuzağa ikinci kez düşmemek için yazıldı.
 | Renode ağdaki herkese açık bir komut bağlantısı açıyordu | Ekransız kipin varsayılanı | Komut konsolu yalnızca onu başlatan sürece bağlı |
 | Grafikte zaman etiketleri ilk çalıştırmaya kadar yerinde değildi | Etiketler yalnızca yeni ölçüm gelince yerleştiriliyordu, sahne ise duraklatılmış açılır | Etiketler ilk yerleşimde de konur |
 | Bir tuş basılıyken ikinci tuşa basınca kısayol çalışmıyordu | Yalnızca "hiçbir tuş basılı değilken basıldı" durumu görülüyordu | Klavyedeki her değişiklikte denetlenir |
+| Zemin fazla parlaktı, üstüne düşen ışığın %87'sini geri veriyordu | Doku yalnızca lekeleri taşır, gri rengi malzeme vermeliydi; o da beyaz kalmıştı | Malzemenin rengi #8C9194; hata telefon sürümünde görüldü |
+| Kol uzunluğu sürüklenince telefon sürümü takılıyordu | Kolun yüzeyi üçgenlere bölünürken her adımda bütün köşelere yeniden bakılıyordu | Durumu değişmeyen köşelere yeniden bakılmaz; model bayt bayt aynı |
+| Eski iOS'ta ve Kilitleme Modu'nda telefon sürümü sonsuza kadar yükleniyordu | .NET, WebAssembly'nin vektör komutları yokken hata vermeyip bekliyor | Sayfa önce bunu denetler ve ne gerektiğini yazar |

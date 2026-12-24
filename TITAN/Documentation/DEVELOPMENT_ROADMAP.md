@@ -20,8 +20,8 @@ Genel kural: bir sürüm, önceki sürümün deneyleri hâlâ doğru sonuç veri
 
 ## V0.1 — Robotics Workbench
 
-**Kapsam.** Tezgâh, laboratuvar, motorlu tek eksenli kol, panel, grafikler, STM32F429ZI emülasyonu. Ayrıca küçük bir montaj: tabanı, eklemi,
-kolu ve yükü bağlantı noktalarından birleştirmek, tasarımı kaydetmek ve yüklemek.
+**Kapsam.** Tezgâh, laboratuvar, motorlu tek eksenli kol, panel, grafikler, STM32F429ZI emülasyonu, aynı deneyin telefon tarayıcısı için
+sürümü. Ayrıca küçük bir montaj: tabanı, eklemi, kolu ve yükü bağlantı noktalarından birleştirmek, tasarımı kaydetmek ve yüklemek.
 
 **Bitti sayılması için**
 
@@ -137,7 +137,7 @@ Simulation kipleri. Temel yapı parçaları: profil, plaka, braket, mil, rulman.
 
 | Risk | Önlem |
 |---|---|
-| Güvenlik | C#'ı oyun içinde derleyip çalıştırmak yok ([neden](TECHNICAL_DESIGN_DOCUMENT.md#6-öneri-oyuncu-programlarının-güvenliği)) |
+| Güvenlik | C#'ı oyun içinde derleyip çalıştırmak yok ([neden](TECHNICAL_DESIGN_DOCUMENT.md#7-öneri-oyuncu-programlarının-güvenliği)) |
 | Kendi dilini yazmanın bakım yükü | Önce blokların ihtiyaç duyduğu en küçük komut kümesi |
 
 ## V0.8 — Mobile Robotics

@@ -61,6 +61,10 @@ Bugünkü düzen:
 V0.2'de sol panel parça kütüphanesine, sağ panel seçili parçanın özelliklerine dönüşür; üst çubuğa kaydet, geri al ve kip geçişi gelir. Alt
 panel aynı kalır.
 
+Telefonda aynı bilgi tek sütuna sığar: üstte 3B görünüm, altında durum lambası ve üç ana sayı, onun altında dört sekme (Deneyler, Ayarlar,
+Grafikler, Ölçümler), en altta oynatma düğmeleri. Telefon yatay tutulunca sekmeler sağa geçer. Bir deneye dokunmak onu hemen başlatır; küçük
+ekranda ikinci bir düğme aramak gerekmez.
+
 Kurallar:
 
 - Bir değer değişince sonucu aynı ekranda görünür. Ayrı bir "uygula" düğmesi yoktur.

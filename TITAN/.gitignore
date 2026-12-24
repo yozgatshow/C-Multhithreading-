@@ -30,6 +30,7 @@ crashlytics-build.properties
 /Dotnet/**/bin/
 /Dotnet/**/obj/
 /Dotnet/**/TestResults/
+/Dotnet/**/node_modules/
 
 # Firmware (the installed image under Assets/StreamingAssets is tracked on purpose)
 /Firmware/build/

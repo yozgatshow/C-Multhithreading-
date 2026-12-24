@@ -1,15 +1,16 @@
 # Teknik tasarım
 
-Bu belge V0.1'deki dört sistemin nasıl çalıştığını anlatır. Her bölüm aynı sekiz soruyu yanıtlar. Formüller ve ölçüm sonuçları
+Bu belge V0.1'deki beş sistemin nasıl çalıştığını anlatır. Her bölüm aynı sekiz soruyu yanıtlar. Formüller ve ölçüm sonuçları
 [PHYSICS_MODEL.md](PHYSICS_MODEL.md) içinde, kodun bölünüşü [ARCHITECTURE.md](ARCHITECTURE.md) içindedir; burada tekrarlanmaz.
 
 1. [Motorlu eklem deneyi](#1-motorlu-eklem-deneyi)
 2. [STM32F429ZI emülasyonu ve köprü](#2-stm32f429zi-emülasyonu-ve-köprü)
 3. [Laboratuvar ve kamera](#3-laboratuvar-ve-kamera)
 4. [Panel, grafikler ve kayıt](#4-panel-grafikler-ve-kayıt)
-5. [Performans](#5-performans)
-6. [Öneri: oyuncu programlarının güvenliği](#6-öneri-oyuncu-programlarının-güvenliği)
-7. [Öneri: tasarım dosyası](#7-öneri-tasarım-dosyası)
+5. [Telefon sürümü](#5-telefon-sürümü)
+6. [Performans](#6-performans)
+7. [Öneri: oyuncu programlarının güvenliği](#7-öneri-oyuncu-programlarının-güvenliği)
+8. [Öneri: tasarım dosyası](#8-öneri-tasarım-dosyası)
 
 ## 1. Motorlu eklem deneyi
 
@@ -144,7 +145,7 @@ başlar. Bu değer karta seri hattan gönderildiği için firmware'i yeniden der
 
 **Gelecekte nasıl genişletebiliriz?** Seri protokol gerçek kartta da aynı kaldığı için üçüncü bir `IJointController`, USB'ye takılı bir
 NUCLEO ile konuşabilir. Oyuncuların kendi C programlarını emüle karta yüklemesi de aynı yapıyla mümkün
-([bölüm 6](#6-öneri-oyuncu-programlarının-güvenliği)).
+([bölüm 7](#7-öneri-oyuncu-programlarının-güvenliği)).
 
 ## 3. Laboratuvar ve kamera
 
@@ -206,7 +207,60 @@ akımın karesini çizip sıcaklık eğrisiyle karşılaştır. Dosyanın yolu k
 **Gelecekte nasıl genişletebiliriz?** `TelemetryChart` herhangi bir ölçümü çizebilir; yeni grafik eklemek birkaç satırdır. Parça
 kütüphanesi ve özellik paneli V0.2'de aynı stil dosyasını kullanacak.
 
-## 5. Performans
+## 5. Telefon sürümü
+
+**Ne işe yarıyor?** Aynı deneyi telefonda, tarayıcının içinde açar. Telefona bir şey kurulmaz. Nasıl derlenip açılacağı
+[README.md](../README.md#telefonda) içindedir.
+
+**Neden bu mimari?** Unity projesi bu hâliyle iPhone'a gidemez: HDRP iOS'u desteklemez, Renode da bir masaüstü programıdır
+([karar](ARCHITECTURE.md#4-kararlar)). Hesap yapan derlemeler Unity'yi tanımadığı için .NET onları WebAssembly'ye çevirir ve tarayıcı
+çalıştırır. Formüller, modeller, metinler, sayı biçimi ve kamera hareketi Unity sürümüyle **aynı C# dosyalarından** gelir. JavaScript yalnızca
+çizer ve dokunmaları iletir:
+
+| Parça | Dosya | İşi |
+|---|---|---|
+| Köprü | `Workbench.cs`, `ModelBytes.cs` | Sayfanın sorabildiği her şey; 3B modellerin paketlenmesi |
+| 3B görüntü | `laboratory.js` | three.js ile malzeme, ışık ve gölge |
+| Panel | `panel.js`, `parameter-bar.js`, `chart.js` | Sekmeler, ayar çubukları, grafikler |
+| Dokunma | `gestures.js` | Parmak hareketlerini kamera hareketine çevirmek |
+| Çözünürlük | `resolution.js` | Telefon yetişemezse resmi adım adım kabalaştırmak |
+
+**Arkasındaki fizik nedir?** Motor, dişli, ısı, sensör ve denetim aynıdır. Kolun hareketini PhysX yerine, onu doğrulamak için yazılmış
+`RigidArmPlant` hesaplar. İkisinin farkı ölçüldü: 75°'lik bir harekette en çok 0.0048°
+([sonuçlar](PHYSICS_MODEL.md#9-doğrulama-sonuçları)).
+
+**Hangi matematik kullanılıyor?**
+
+- Unity'nin eksenleri sol el, three.js'inkiler sağ el kuralına uyar. `ModelBytes` Z'nin işaretini değiştirir. Bu her üçgeni ters çevirdiği
+  için üçgenin iki köşesini de yer değiştirir; yoksa yüzeyler içe bakardı.
+- 35°'lik görüş açısı resmin dar kenarına göre seçilir. Telefon dik de tutulsa yatık da, kolun tamamı resme sığar.
+- Kaydırma, parmağın gittiği pikseli kameranın uzaklığıyla metreye çevirir. Parmağın altındaki nokta parmağın altında kalır.
+
+**Unity bunu nasıl simüle ediyor?** Bu sürümde Unity yoktur. Tavanda yine 9000 lümenlik dört panel vardır ama her biri tek bir noktadan
+aydınlatır; bu yüzden gölgeler Unity sürümündekinden serttir. Duvarlardan seken ışık için oda, düzeneğin yerinden her yöne fotoğraflanır. Her
+fotoğraf bir öncekinin ışığında çekilir ve ışık böylece üç kez seker.
+
+**Kodu nasıl test edebilirim?** `node --test Dotnet/Titan.Web/phone.test.cjs`. Telefon boyutundaki bir tarayıcıda, gerçek dokunmalarla dört
+deneyi, parmak hareketlerini, on ekran boyutunu iki dilde ve sayfanın açılamadığı durumları dener. Neyi kanıtlamadığı:
+[TESTING.md](TESTING.md#3-hangi-test-neyi-kanıtlar).
+
+**Hangi parametrelerle deney yapabilirim?** "Ayarlar" sekmesindeki dokuz değer masaüstündekilerle aynıdır. Görüntü için iki sabit var:
+`laboratory.js` içindeki `EXPOSURE` (pozlama) ve `resolution.js` içindeki `FINEST` (en ince çözünürlük).
+
+**Sınırları neler?**
+
+- **Gerçek bir iPhone'da denenmedi.** Safari'nin motorunun Linux sürümünde (WebKitGTK) elle denendi.
+- iOS 16.4 veya yenisi gerekir, çünkü .NET eski Safari'nin tanımadığı vektör komutlarını kullanır. Kilitleme Modu WebAssembly'yi kapatır; sayfa
+  iki durumda da açılmaz ve nedenini yazar.
+- STM32 emülasyonu, CSV kaydı ve klavye kısayolları yoktur.
+- İlk açılışta 6.4 MB iner. Sunucu sıkıştırıyorsa daha azdır.
+
+**Gelecekte nasıl genişletebiliriz?** Yeni bir parametreyi veya ölçümü telefona da eklemenin yolu
+[AGENTS.md](../AGENTS.md#5-sık-yapılan-işler) içindedir. Tek eksenli kolun hareket denklemi elle yazılabildi; V0.3'ün çok eksenli ve temaslı
+robotları için tarayıcıda da çalışan bir fizik motoru gerekir. Telefon sürümünün o noktadan sonra sürüp sürmeyeceği açık bir sorudur
+([TASKS.md](../TASKS.md#birlikte-karar-verilecekler), soru 8).
+
+## 6. Performans
 
 Hedef: 1080p'de en az 60 FPS, yani kare başına 16.7 ms.
 
@@ -221,10 +275,22 @@ Görüntünün maliyeti bilinmiyor.
 Renode ilk birkaç saniyede kodu derlerken 450 ile 700 µs arasındadır. Bu yüzden emülasyonda 4× hız, özellikle başlangıçta, yetişmeyebilir.
 Yetişmediğinde simülasyon yavaşlar ve ekranda uyarı çıkar; sonuçlar bozulmaz.
 
+**Telefon sürümü** aynı işlemcide, Chromium içinde ölçüldü. Ekran kartı olmadığı için çizim komutları kapalıydı; sayılar yalnızca
+işlemcinin işidir. Gerçek telefonda henüz ölçüm yok.
+
+| Durum | Kare başına |
+|---|---|
+| Deney duruyor | 0.7 ms |
+| Deney çalışıyor, 1× veya 4× | 5.6 ms |
+| Çalışırken grafikler açık, 10 saniyelik kayıt | 8.1 ms |
+| Kol uzunluğu sürükleniyor, model sürekli yeniden kuruluyor | 10.4 ms |
+
+Bunun simülasyona düşen payı 1× hızda 0.04 ms'dir; gerisi sahnenin ve grafiklerin hazırlanmasıdır.
+
 Performans için şimdiden yapılanlar: simülasyon döngüsü çalışırken bellek ayırmaz (bir test denetler), paneldeki metinler her karede değil
 saniyede 10 kez yazılır, yansıma haritası bir kez çekilir. Bunların dışındaki iyileştirmeler gerçek profiler verisi olmadan yapılmayacak.
 
-## 6. Öneri: oyuncu programlarının güvenliği
+## 7. Öneri: oyuncu programlarının güvenliği
 
 > V0.7 için tasarım önerisi, kodu yok.
 
@@ -239,7 +305,7 @@ derleyip çalıştırmak bunu sağlamaz: .NET'te bir kodu aynı süreç içinde 
 İkisi birbirini dışlamaz: ilki oyunun kolay yolu, ikincisi gömülü yazılım öğrenmek isteyenler için ileri kip olabilir. Oyuncu ikisinde de
 benzer işlevleri görür: `motor.set_speed`, `servo.set_angle`, `sensor.read_distance`, `gripper.close`.
 
-## 7. Öneri: tasarım dosyası
+## 8. Öneri: tasarım dosyası
 
 > V0.1'in kalan işi, kodu yok.
 

@@ -13,7 +13,7 @@ gerçek bir mikrodenetleyicinin (STM32F429ZI) programı yönetir; bu program em�
 |---|---|
 | Oyunu çalıştırmak | Unity **6000.3.31f1** (6.3 LTS) ve HDRP'yi destekleyen bir ekran kartı |
 | STM32 emülasyonu (isteğe bağlı) | [Renode](https://github.com/renode/renode) 1.16.1 |
-| Testler (isteğe bağlı) | .NET 8 SDK |
+| Testler ve telefon sürümü (isteğe bağlı) | .NET 8 SDK |
 | Firmware'i yeniden derlemek (isteğe bağlı) | `arm-none-eabi-gcc`, `make` |
 
 ## İlk açılış
@@ -22,6 +22,22 @@ gerçek bir mikrodenetleyicinin (STM32F429ZI) programı yönetir; bu program em�
 2. Projeyi aç. İlk açılış paketleri indirdiği için uzun sürer. HDRP ayar dosyalarını yükseltmek isterse kabul et.
 3. `Assets/Titan/Scenes/Workbench.unity` sahnesini aç ve Play'e bas. Sahne düzenleme kipinde boş görünür; laboratuvar Play'de kurulur.
 4. İlk seferde [TESTING.md içindeki listeyi](Documentation/TESTING.md#4-unityde-ilk-açılış) izle.
+
+## Telefonda
+
+Unity projesi bu hâliyle iPhone'da çalışmaz ([nedeni](Documentation/ARCHITECTURE.md#4-kararlar)). Telefon için aynı deneyin tarayıcıda açılan bir
+sürümü var. Hesaplar, dört hazır deney, dokuz ayar, grafikler ve ölçümler aynıdır. Görüntü daha sadedir; STM32 emülasyonu ve CSV kaydı yoktur.
+iOS 16.4 veya yenisi gerekir. Gerçek bir iPhone'da henüz denenmedi.
+
+1. `TITAN` klasöründe derle: `dotnet publish Dotnet/Titan.Web -c Release`
+2. Çıkan klasörü bir web sunucusuyla aç. Python ile:
+   `python3 -m http.server 8000 --directory Dotnet/Titan.Web/bin/Release/net8.0/publish/wwwroot`
+3. Aynı Wi-Fi'deki telefonda Safari'yi açıp `http://<bilgisayarın IP adresi>:8000` yaz. Aynı bilgisayarda `http://localhost:8000` de olur.
+
+Sunucu açık kaldıkça sayfayı ağdaki herkes görebilir. Dosyalar durağandır, herhangi bir web barındırmasına da konabilir. Derlenmiş hâli
+proje sahibinin claude.ai hesabında hazır durur ([TASKS.md](TASKS.md#şu-anki-durum)).
+
+Tek parmak kamerayı döndürür, iki parmak yakınlaştırır ve kaydırır, çift dokunuş genel görünüme döner. Bir deneye dokununca hemen başlar.
 
 ## Dört hazır deney
 
@@ -70,7 +86,7 @@ dotnet test Dotnet/Titan.Tests     # Unity gerekmez, 20 saniye
 make -C Firmware test              # firmware'in donanımdan bağımsız kısmı
 ```
 
-Unity'de: Window → General → Test Runner. Ayrıntı: [TESTING.md](Documentation/TESTING.md).
+Unity'de: Window → General → Test Runner. Telefon sürümünün testleri ve ayrıntılar: [TESTING.md](Documentation/TESTING.md).
 
 ## Belgeler
 
@@ -94,7 +110,9 @@ Kod, modeller, dokular ve firmware bu proje için yazıldı; firmware görüntü
 | Ne | Lisans | Depoda mı |
 |---|---|---|
 | `Assets/Settings` (HDRP ayar dosyaları, Unity'nin HDRP şablonundan) | Unity Companion License | Evet |
+| three.js r170 (telefon sürümünün 3B çizimi, `Dotnet/Titan.Web/wwwroot/lib`) | MIT | Evet |
+| .NET 8 çalışma ortamı (telefon sürümüyle birlikte sunulur) | MIT | Hayır, derlerken iner |
 | Renode | MIT | Hayır, oyuncu kurar |
 | PhysX 4.1.1 (yalnızca doğrulama) | BSD-3-Clause | Hayır, derlerken iner |
 
-Projenin kendi lisansı henüz seçilmedi.
+three.js ile .NET'in lisans metinleri derlenen sayfanın içindedir. Projenin kendi lisansı henüz seçilmedi.

@@ -9,14 +9,16 @@ Motoru, denetimi, kaydı ve ekrandaki metinleri hesaplayan kod Unity'yi tanımaz
 görüntüyü çizer ve girdiyi okur.
 
 Bunun karşılığı şudur: Bütün hesaplar Unity açılmadan, saniyeler içinde test edilir. Aynı motor ve denetim kodu üç farklı mekanikle
-çalışabilir: formülle, PhysX ile ve Unity ile. Üçü farklı sonuç verirse hatanın nerede olduğu bellidir.
+çalışabilir: formülle, PhysX ile ve Unity ile. Üçü farklı sonuç verirse hatanın nerede olduğu bellidir. Aynı kod telefon tarayıcısında da
+çalışır.
 
 ## 2. Derlemeler
 
-Renode dışındaki her kutu ayrı bir Assembly Definition'dır. Oklar "kullanır" demektir ve yalnızca aşağı iner.
+Renode ve `Titan.Web` dışındaki her kutu ayrı bir Assembly Definition'dır. Oklar "kullanır" demektir ve yalnızca aşağı iner.
 
 ```mermaid
 graph TD
+    Web["Titan.Web<br/>telefon tarayıcısı için sayfa"]
     Runtime["Titan.Runtime<br/>sahne, ArticulationBody, ışık, paneller"]
     Presentation["Titan.Presentation<br/>kamera matematiği, grafik ölçeği, çeviriler"]
     Emulation["Titan.Emulation<br/>STM32 köprüsü"]
@@ -24,9 +26,11 @@ graph TD
     Simulation["Titan.Simulation<br/>kol, motor, sensör, denetim, kayıt"]
     Core["Titan.Core<br/>birimler, argüman denetimi"]
     Renode["Renode süreci<br/>STM32F429ZI firmware'i"]
+    Web --> Geometry
+    Web --> Presentation
+    Runtime --> Geometry
     Runtime --> Presentation
     Runtime --> Emulation
-    Runtime --> Geometry
     Presentation --> Simulation
     Emulation --> Simulation
     Simulation --> Core
@@ -37,7 +41,8 @@ graph TD
 Yalnızca `Titan.Runtime` Unity'yi görür. Diğerlerinde `noEngineReferences` açıktır; birisi `UnityEngine` kullanmaya kalkarsa proje
 derlenmez. Kural böylece hatırlanmaya bağlı değildir.
 
-`Dotnet/` klasöründeki projeler aynı kaynak dosyalarını .NET SDK ile derler. Kopya kod yoktur.
+`Dotnet/` klasöründeki projeler aynı kaynak dosyalarını .NET SDK ile derler. Kopya kod yoktur. Yalnızca `Dotnet/Titan.Web` kendi kaynağını
+taşır: telefon sürümünün sayfası ve onu C#'a bağlayan köprü.
 
 ## 3. Bir karede olanlar
 
@@ -90,6 +95,12 @@ Parça kütüphanesi geldiğinde (V0.2) parçalar prefab ve ScriptableObject ola
 **Modeller ve dokular da kodla üretiliyor.** Görünen ölçüler fiziktekilerle aynı kaynaktan gelir ve hiçbir harici varlığın lisansını
 izlemek gerekmez. Bedeli: organik biçimler için uygun değildir. Karmaşık robot parçalarında Blender'a geçmek gerekebilir.
 
+**Telefon sürümü tarayıcıda çalışır.** Unity projesi iPhone için derlenemez, çünkü HDRP iOS'u desteklemez; Renode da telefonda çalışmaz.
+Unity'yi tanımayan C# kodu ise WebAssembly olarak tarayıcıda olduğu gibi çalışır. Yalnızca görüntü (three.js) ve dokunmatik panel yeniden
+yazıldı; uygulama mağazası, Mac ve Apple hesabı gerekmedi. Bedeli: iki panel ve iki görüntü bakılır, telefonda hareketi ArticulationBody
+yerine `RigidArmPlant` hesaplar. Ayrıntı: [TECHNICAL_DESIGN_DOCUMENT.md, bölüm 5](TECHNICAL_DESIGN_DOCUMENT.md#5-telefon-sürümü).
+*Birlikte değerlendirilecek.*
+
 **Kullanılmayan teknolojiler.** İstek, her aracın yalnızca gerektiği yerde kullanılmasıydı:
 
 | Araç | Şimdilik neden yok | Ne zaman gerekebilir |
@@ -115,6 +126,7 @@ TITAN/
 ├── Assets/StreamingAssets/TitanEmulation/    firmware görüntüsü, Renode platformu, çevre birimi modelleri
 ├── Firmware/                                 STM32F429ZI kaynak kodu (C)
 ├── Dotnet/                                   aynı kodu Unity'siz derleyen projeler
+│   └── Titan.Web/                            telefon tarayıcısı için sayfa (wwwroot) ve C# köprüsü
 ├── Validation/PhysX/                         aynı düzenek, Unity'siz PhysX 4.1.1
 ├── Tools/                                    doku üreteci
 └── Documentation/
