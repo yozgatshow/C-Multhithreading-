@@ -7,6 +7,9 @@ namespace Titan.Geometry
     /// <summary>Flat outlines with X to the right and Y up.</summary>
     public static class Polygon
     {
+        /// <summary>Quality of a corner that cannot be cut off, or that nobody has looked at yet.</summary>
+        private const double NotAnEar = double.NegativeInfinity;
+
         public static List<Vector2> Regular(int corners, float radius, Vector2 centre = default)
         {
             var points = new List<Vector2>(corners);
@@ -143,12 +146,23 @@ namespace Titan.Geometry
                 outline = JoinHole(outline, hole);
             }
 
+            // Cutting off a corner never puts another one into a triangle, so an ear stays an ear with the same quality until one of its
+            // neighbours goes. Only the other corners have to be looked at again.
+            var qualities = new List<double>(outline.Count);
+            for (int i = 0; i < outline.Count; i++)
+            {
+                qualities.Add(NotAnEar);
+            }
+
             var triangles = new List<Vector2>(3 * outline.Count);
             while (outline.Count > 3)
             {
-                int ear = FindEar(outline);
+                int ear = FindEar(outline, qualities);
                 AddTriangle(triangles, outline, ear);
                 outline.RemoveAt(ear);
+                qualities.RemoveAt(ear);
+                qualities[(ear + qualities.Count - 1) % qualities.Count] = NotAnEar;
+                qualities[ear % qualities.Count] = NotAnEar;
             }
 
             AddTriangle(triangles, outline, 1);
@@ -179,32 +193,42 @@ namespace Titan.Geometry
             }
         }
 
-        private static int FindEar(List<Vector2> outline)
+        /// <summary>The best corner to cut off. Fills in the qualities that are not known yet.</summary>
+        private static int FindEar(List<Vector2> outline, List<double> qualities)
         {
             int best = -1;
-            double bestQuality = double.NegativeInfinity;
+            double bestQuality = NotAnEar;
             for (int i = 0; i < outline.Count; i++)
             {
-                Vector2 a = outline[(i + outline.Count - 1) % outline.Count];
-                Vector2 b = outline[i];
-                Vector2 c = outline[(i + 1) % outline.Count];
-                double cross = Cross(a, b, c);
-                if (cross < -1e-14 || ContainsCorner(outline, a, b, c))
+                if (qualities[i] == NotAnEar)
                 {
-                    continue;
+                    qualities[i] = EarQuality(outline, i);
                 }
 
-                // Fat triangles first: slivers shade badly.
-                double longest = Math.Max(Vector2.DistanceSquared(a, b), Math.Max(Vector2.DistanceSquared(b, c), Vector2.DistanceSquared(c, a)));
-                double quality = longest > 0.0 ? cross / longest : 0.0;
-                if (quality > bestQuality)
+                if (qualities[i] > bestQuality)
                 {
-                    bestQuality = quality;
+                    bestQuality = qualities[i];
                     best = i;
                 }
             }
 
             return best >= 0 ? best : throw new ArgumentException("The outline crosses itself or a hole.");
+        }
+
+        private static double EarQuality(List<Vector2> outline, int corner)
+        {
+            Vector2 a = outline[(corner + outline.Count - 1) % outline.Count];
+            Vector2 b = outline[corner];
+            Vector2 c = outline[(corner + 1) % outline.Count];
+            double cross = Cross(a, b, c);
+            if (cross < -1e-14 || ContainsCorner(outline, a, b, c))
+            {
+                return NotAnEar;
+            }
+
+            // Fat triangles first: slivers shade badly.
+            double longest = Math.Max(Vector2.DistanceSquared(a, b), Math.Max(Vector2.DistanceSquared(b, c), Vector2.DistanceSquared(c, a)));
+            return longest > 0.0 ? cross / longest : 0.0;
         }
 
         private static bool ContainsCorner(List<Vector2> outline, Vector2 a, Vector2 b, Vector2 c)
