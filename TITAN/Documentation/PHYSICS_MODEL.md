@@ -240,6 +240,10 @@ gerçek sayı olduğu için kol kendi başına salınmaz.
 **Kol neden başlangıçta 1° kadar çöküyor?** Denetleyici yükün ağırlığını bilmez. İntegral terimi gereken torku bulana kadar kol 0.95°
 iner, sonra hedefe döner. Gerçek denetleyicilerde de böyledir. Yükü bilen bir ileri besleme (V0.4) bunu ortadan kaldırır.
 
+**Tork eğrisi başta neden titriyor?** Kodlayıcı açıyı 0.022°'lik basamaklarla verir. Bir basamak hız tahminini 1.1°/s, tork isteğini 0.7 N·m
+oynatır. Kol hedefe yavaşça dönerken basamakları tek tek geçer; tork da ilk 1.5 saniyede etkin değeri 0.4 N·m olan bir titreme gösterir. Aynı
+deney 22 bitlik bir kodlayıcıyla denendiğinde bu değer 0.04 N·m'ye indi. Gerçek eklemlerde de iyi kodlayıcı bu yüzden önemlidir.
+
 **Neden 20 rad/s?** Hız, kutupları 250 rad/s'de olan bir gözlemciyle açıdan tahmin edilir. Bu tahmin ve toplam 1.5 ms'lik örnekleme
 gecikmesi, denetimi biraz geciktirir. Gecikme payını ölçen *faz payı* 20 rad/s'de 42°, 40 rad/s'de yalnızca 15°'dir. İlk denemede 40
 kullanılmıştı ve motor vızıldıyordu.
