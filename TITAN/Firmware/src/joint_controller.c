@@ -22,6 +22,16 @@
 #define RECOVERY_TIME 1.0f
 #define FAULT_SAMPLES 3u
 
+static float minf(float a, float b)
+{
+    return a < b ? a : b;
+}
+
+static float maxf(float a, float b)
+{
+    return a > b ? a : b;
+}
+
 static float clampf(float value, float limit)
 {
     return value > limit ? limit : value < -limit ? -limit : value;
@@ -165,7 +175,7 @@ static void synchronise_with_joint(joint_controller_t *jc, float bus_voltage)
 static float highest_profile_speed(const joint_controller_t *jc)
 {
     const float supply = MAX_DUTY * jc->supply_voltage;
-    return fmaxf(supply - jc->config.resistance * jc->config.max_current, 0.5f * supply) / jc->config.back_emf;
+    return maxf(supply - jc->config.resistance * jc->config.max_current, 0.5f * supply) / jc->config.back_emf;
 }
 
 /* Trapezoidal profile. Returns the acceleration used as feed-forward. */
@@ -182,7 +192,7 @@ static float advance_profile(joint_controller_t *jc)
             return 0.0f;
         }
         const float stopping_speed = sqrtf(2.0f * jc->config.max_acceleration * distance);
-        desired = fminf(desired, stopping_speed);
+        desired = minf(desired, stopping_speed);
         if (remaining < 0.0f) {
             desired = -desired;
         }

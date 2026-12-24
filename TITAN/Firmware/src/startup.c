@@ -31,6 +31,26 @@ __attribute__((section(".isr_vector"), used)) static const vector_t vectors[CORE
 };
 #pragma GCC diagnostic pop
 
+/* The compiler calls these two on its own. Having them here keeps library code, and its licences, out of the image. */
+void *memcpy(void *restrict target, const void *restrict source, size_t count)
+{
+    uint8_t *to = target;
+    const uint8_t *from = source;
+    while (count-- > 0) {
+        *to++ = *from++;
+    }
+    return target;
+}
+
+void *memset(void *target, int value, size_t count)
+{
+    uint8_t *to = target;
+    while (count-- > 0) {
+        *to++ = (uint8_t)value;
+    }
+    return target;
+}
+
 void Reset_Handler(void)
 {
     /* The compiler may use FPU registers anywhere, so switch the FPU on first. */

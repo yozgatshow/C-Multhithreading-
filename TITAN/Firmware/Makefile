@@ -18,7 +18,7 @@ WARNINGS := -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -Wshadow
 # The prefix map keeps build paths out of the image, so every machine produces the same file.
 CFLAGS   := $(ARCH) $(WARNINGS) -std=gnu11 -O2 -g3 -ffunction-sections -fdata-sections -fno-math-errno \
             -ffile-prefix-map=$(CURDIR)=. -MMD -MP
-LDFLAGS  := $(ARCH) -T linker/stm32f429zi.ld -nostartfiles --specs=nano.specs --specs=nosys.specs \
+LDFLAGS  := $(ARCH) -T linker/stm32f429zi.ld -nostdlib \
             -Wl,--gc-sections -Wl,-Map=$(TARGET).map -Wl,--no-warn-rwx-segments
 
 .PHONY: all install test record-trace clean
@@ -26,8 +26,11 @@ LDFLAGS  := $(ARCH) -T linker/stm32f429zi.ld -nostartfiles --specs=nano.specs --
 all: $(TARGET).elf
 
 $(TARGET).elf: $(OBJECTS) linker/stm32f429zi.ld
-	$(CROSS)gcc $(LDFLAGS) $(OBJECTS) -lm -o $@
+	$(CROSS)gcc $(LDFLAGS) $(OBJECTS) -lgcc -o $@
 	$(CROSS)size $@
+
+# startup.c defines memcpy and memset. The compiler must not turn their loops into calls of themselves.
+$(BUILD)/startup.o: CFLAGS += -fno-tree-loop-distribute-patterns
 
 $(BUILD)/%.o: src/%.c Makefile | $(BUILD)
 	$(CROSS)gcc $(CFLAGS) -c $< -o $@
