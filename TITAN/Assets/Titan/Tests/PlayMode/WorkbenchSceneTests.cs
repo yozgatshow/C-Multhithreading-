@@ -58,6 +58,17 @@ namespace Titan.Tests
             Assert.That(JointConditions.Of(_workbench.Session.Simulation.Latest), Is.EqualTo(JointCondition.Overloaded));
         }
 
+        /// <summary>The labels are placed in pixels, which do not exist until the first layout.</summary>
+        [UnityTest]
+        public IEnumerator TimeAxis_IsLabelledBeforeTheFirstRun()
+        {
+            yield return null;
+            yield return null;
+            VisualElement panels = _workbench.GetComponent<UIDocument>().rootVisualElement;
+            VisualElement secondLabel = panels.Query(className: "chart__tick--time").AtIndex(1);
+            Assert.That(secondLabel.resolvedStyle.translate.x, Is.GreaterThan(0f));
+        }
+
         private IEnumerator RunExperiment(ArmDesign design, double seconds)
         {
             // The scene builds itself in its first frame.

@@ -232,7 +232,7 @@ namespace Titan.Runtime
         {
             Keyboard keyboard = Keyboard.current;
             bool isTyping = _root.focusController?.focusedElement is DoubleField;
-            if (keyboard == null || !keyboard.anyKey.wasPressedThisFrame || isTyping)
+            if (keyboard == null || !keyboard.wasUpdatedThisFrame || isTyping)
             {
                 return;
             }

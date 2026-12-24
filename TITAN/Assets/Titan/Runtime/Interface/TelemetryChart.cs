@@ -80,6 +80,7 @@ namespace Titan.Runtime
             _plot = new VisualElement();
             _plot.AddToClassList("chart__plot");
             _plot.generateVisualContent += context => Draw(context.painter2D);
+            _plot.RegisterCallback<GeometryChangedEvent>(_ => FitTimeAxis());
             _plot.RegisterCallback<PointerMoveEvent>(e => Point(e.localPosition.x));
             _plot.RegisterCallback<PointerLeaveEvent>(_ => Point(float.NaN));
             AddTicks(_valueTicks, "chart__tick--value");
@@ -192,6 +193,12 @@ namespace Titan.Runtime
 
         private void FitTimeAxis()
         {
+            // The labels are placed in pixels. Before the first layout there are none, and the size of the plot is not a number.
+            if (!(Width > 0f))
+            {
+                return;
+            }
+
             var first = (long)Math.Ceiling(_start / TimeStep - 1e-9);
             for (int i = 0; i < _timeTicks.Length; i++)
             {
