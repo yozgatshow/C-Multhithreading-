@@ -147,6 +147,21 @@ namespace Titan.Tests
             Assert.That(session.Simulation.Latest.Angle, Is.EqualTo(first));
         }
 
+        /// <summary>Memory allocated in every step would make the garbage collector interrupt the picture sooner or later.</summary>
+        [Test]
+        public void RunningExperiment_AllocatesNoMemory()
+        {
+            WorkbenchSession session = CreateSession(ArmPresets.StrongMotor);
+            session.Clock.Play();
+            Run(session, 0.5);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Run(session, 2.0);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.That(session.Simulation.Time, Is.EqualTo(2.5).Within(0.02));
+            Assert.That(allocated, Is.Zero);
+        }
+
         [Test]
         public void FailingController_CanBeReplaced()
         {
