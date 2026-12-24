@@ -51,9 +51,11 @@ namespace Titan.Presentation
                 _goal.Pivot + _goal.Right * right + _goal.Up * up, _goal.Yaw, _goal.Pitch, _goal.Distance));
 
         /// <summary>Positive steps move closer.</summary>
-        public void Zoom(float steps) =>
-            _goal = Limit(new OrbitPose(
-                _goal.Pivot, _goal.Yaw, _goal.Pitch, _goal.Distance * (float)Math.Pow(ZoomFactor, steps)));
+        public void Zoom(float steps) => Magnify((float)Math.Pow(ZoomFactor, -steps));
+
+        /// <summary>Makes the point of interest appear larger by a factor, as when two fingers move apart.</summary>
+        public void Magnify(float factor) =>
+            _goal = Limit(new OrbitPose(_goal.Pivot, _goal.Yaw, _goal.Pitch, _goal.Distance / factor));
 
         /// <summary>Travels to another pose, turning the short way round.</summary>
         public void MoveTo(in OrbitPose pose)

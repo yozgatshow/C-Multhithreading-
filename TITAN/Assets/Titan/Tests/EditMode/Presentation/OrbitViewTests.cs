@@ -113,6 +113,18 @@ namespace Titan.Tests.Presentation
             Assert.That(view.Distance, Is.EqualTo(6f));
         }
 
+        [Test]
+        public void Magnify_FollowsTheFingers()
+        {
+            OrbitView view = CreateView(0f, 0f, 1f);
+
+            view.Magnify(2f);
+            Assert.That(view.Distance, Is.EqualTo(0.5f).Within(1e-6f));
+
+            view.Magnify(0.25f);
+            Assert.That(view.Distance, Is.EqualTo(2f).Within(1e-6f));
+        }
+
         private static OrbitView CreateView(float yaw, float pitch, float distance) =>
             new OrbitView(new OrbitPose(Pivot, yaw, pitch, distance), Lower, Upper);
 

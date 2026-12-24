@@ -34,6 +34,11 @@ namespace Titan.Geometry.Models
         /// <summary>Centre of the underside of the NUCLEO board.</summary>
         public static Vector3 BoardPosition => new Vector3(0.44f, BenchHeight + 0.0135f, 0.28f);
 
+        /// <summary>Corners of the box in which a viewer has a clear view, away from walls, floor and lamps.</summary>
+        public static Vector3 ViewerLowerCorner => new Vector3(RoomLeft + 0.3f, 0.1f, RoomFront + 0.3f);
+
+        public static Vector3 ViewerUpperCorner => new Vector3(RoomRight - 0.3f, RoomHeight - 0.6f, RoomBack - 0.2f);
+
         /// <summary>Centres of the luminous surfaces, facing down.</summary>
         public static IReadOnlyList<Vector3> LuminairePositions { get; } = new[]
         {

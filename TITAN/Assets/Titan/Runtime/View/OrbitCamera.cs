@@ -38,11 +38,7 @@ namespace Titan.Runtime
         public OrbitCamera(Transform parent, VisualElement viewport)
         {
             _viewport = viewport;
-            _view = new OrbitView(
-                Home,
-                new System.Numerics.Vector3(LaboratoryModel.RoomLeft + 0.3f, 0.1f, LaboratoryModel.RoomFront + 0.3f),
-                new System.Numerics.Vector3(
-                    LaboratoryModel.RoomRight - 0.3f, LaboratoryModel.RoomHeight - 0.6f, LaboratoryModel.RoomBack - 0.2f));
+            _view = new OrbitView(Home, LaboratoryModel.ViewerLowerCorner, LaboratoryModel.ViewerUpperCorner);
 
             var cameraObject = new GameObject("Camera") { tag = "MainCamera" };
             _transform = cameraObject.transform;

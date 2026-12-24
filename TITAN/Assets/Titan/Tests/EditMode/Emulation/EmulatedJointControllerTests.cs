@@ -9,6 +9,7 @@ using Titan.Emulation;
 using Titan.Emulation.Bridge;
 using Titan.Emulation.Renode;
 using Titan.Emulation.Serial;
+using Titan.Presentation;
 using Titan.Simulation.Control;
 using Titan.Simulation.Sensors;
 using Titan.Simulation.Session;
@@ -75,6 +76,7 @@ namespace Titan.Tests.Emulation
             Assert.That(result.MeanTorque, Is.EqualTo(ReferenceRig.HandCalculatedTorque).Within(0.005));
             Assert.That(_controller.Status.Has(JointStatusFlags.AtTarget), Is.True);
             Assert.That(_controller.Status.Has(JointStatusFlags.Stalled), Is.False);
+            Assert.That(_controller.LastStep.Leds, Is.EqualTo(BoardLeds.Of(simulation.Latest)));
         }
 
         [Test]
@@ -90,6 +92,7 @@ namespace Titan.Tests.Emulation
             Assert.That(Units.RadiansToDegrees(result.MeanAngle), Is.EqualTo(Units.RadiansToDegrees(expected)).Within(0.3));
             Assert.That(_controller.Status.Has(JointStatusFlags.Stalled), Is.True);
             Assert.That(_controller.Status.Has(JointStatusFlags.TorqueLimited), Is.True);
+            Assert.That(_controller.LastStep.Leds, Is.EqualTo(BoardLeds.Of(simulation.Latest)));
         }
 
         [Test]

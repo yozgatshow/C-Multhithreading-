@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using Titan.Emulation;
 using Titan.Emulation.Renode;
+using Titan.Presentation;
 using Titan.Simulation.Control;
 using Titan.Simulation.Session;
 using UnityEngine;
@@ -50,18 +51,8 @@ namespace Titan.Runtime
         /// <summary>How the firmware introduced itself, or null as long as it has not booted.</summary>
         public string FirmwareName => _emulated?.Identity?.Name;
 
-        /// <summary>The lamps on the board: LD1 bridge on, LD2 at target, LD3 stalled or faulty. One bit each, LD1 lowest.</summary>
-        public int GetLeds(in TelemetrySample sample)
-        {
-            if (_emulated != null)
-            {
-                return _emulated.LastStep.Leds;
-            }
-
-            bool atTarget = (sample.Status & JointStatusFlags.AtTarget) != 0;
-            bool isInTrouble = (sample.Status & JointStatusFlags.Stalled) != 0 || sample.Faults != JointFaults.None;
-            return (sample.BridgeEnabled ? 1 : 0) | (atTarget ? 2 : 0) | (isInTrouble ? 4 : 0);
-        }
+        /// <summary>The LEDs on the board, one bit each as in <see cref="BoardLeds"/>.</summary>
+        public int GetLeds(in TelemetrySample sample) => _emulated != null ? _emulated.LastStep.Leds : BoardLeds.Of(sample);
 
         public void UseLocal() => ReplaceEmulator(ControllerState.Local);
 
