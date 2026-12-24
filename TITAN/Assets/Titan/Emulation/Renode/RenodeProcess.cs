@@ -15,13 +15,13 @@ namespace Titan.Emulation.Renode
         private const int KeptLines = 40;
 
         private readonly Process _process;
-        private readonly string _configurationFile;
+        private readonly string _privateFolder;
         private readonly Queue<string> _recentOutput = new Queue<string>();
 
-        private RenodeProcess(Process process, string configurationFile)
+        private RenodeProcess(Process process, string privateFolder)
         {
             _process = process;
-            _configurationFile = configurationFile;
+            _privateFolder = privateFolder;
         }
 
         public bool HasExited => _process.HasExited;
@@ -40,7 +40,9 @@ namespace Titan.Emulation.Renode
 
         public static RenodeProcess Start(RenodeInstallation installation, string scriptPath, int port, string token)
         {
-            string configurationFile = Path.Combine(Path.GetTempPath(), "titan-renode-" + Guid.NewGuid().ToString("N") + ".config");
+            // A private configuration leaves the player's own Renode settings alone. Renode also puts a lock file next to it.
+            string privateFolder = Path.Combine(Path.GetTempPath(), "titan-renode-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(privateFolder);
             var startInfo = new ProcessStartInfo
             {
                 FileName = installation.NeedsDotnet ? "dotnet" : installation.Program,
@@ -59,16 +61,15 @@ namespace Titan.Emulation.Renode
             startInfo.ArgumentList.Add("--disable-xwt");
             startInfo.ArgumentList.Add("--plain");
             startInfo.ArgumentList.Add("--hide-analyzers");
-            // A private configuration file leaves the player's own Renode settings alone.
             startInfo.ArgumentList.Add("--config");
-            startInfo.ArgumentList.Add(configurationFile);
+            startInfo.ArgumentList.Add(Path.Combine(privateFolder, "config"));
             startInfo.ArgumentList.Add("-e");
             startInfo.ArgumentList.Add("include @" + EscapePath(scriptPath));
             startInfo.Environment["TITAN_BRIDGE_PORT"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
             startInfo.Environment["TITAN_BRIDGE_TOKEN"] = token;
 
             var process = new Process { StartInfo = startInfo };
-            var renode = new RenodeProcess(process, configurationFile);
+            var renode = new RenodeProcess(process, privateFolder);
             process.OutputDataReceived += renode.KeepLine;
             process.ErrorDataReceived += renode.KeepLine;
             try
@@ -78,6 +79,7 @@ namespace Titan.Emulation.Renode
             catch (System.ComponentModel.Win32Exception exception)
             {
                 process.Dispose();
+                Directory.Delete(privateFolder, recursive: true);
                 throw new EmulationException($"Cannot start \"{startInfo.FileName}\": {exception.Message}", exception);
             }
 
@@ -102,7 +104,14 @@ namespace Titan.Emulation.Renode
             }
 
             _process.Dispose();
-            File.Delete(_configurationFile);
+            try
+            {
+                Directory.Delete(_privateFolder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Windows may still hold the files of a process that was just killed. They stay in the temporary folder.
+            }
         }
 
         /// <summary>The Renode console takes forward slashes on all systems and needs a backslash before blanks.</summary>

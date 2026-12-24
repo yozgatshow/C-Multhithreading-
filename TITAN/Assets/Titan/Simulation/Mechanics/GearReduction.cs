@@ -1,3 +1,4 @@
+using System;
 using Titan.Core;
 
 namespace Titan.Simulation.Mechanics
@@ -16,8 +17,26 @@ namespace Titan.Simulation.Mechanics
             Efficiency = Guard.Positive(efficiency, nameof(efficiency));
             if (efficiency > 1.0)
             {
-                throw new System.ArgumentOutOfRangeException(nameof(efficiency), efficiency, "Efficiency cannot exceed 1.");
+                throw new ArgumentOutOfRangeException(nameof(efficiency), efficiency, "Efficiency cannot exceed 1.");
             }
+        }
+
+        /// <summary>
+        /// Planetary gearbox with stages of up to 10:1 and 95 % efficiency each, typical catalogue values. 1:1 means no gearbox.
+        /// </summary>
+        public static GearReduction Planetary(double ratio)
+        {
+            const double StageEfficiency = 0.95;
+            const double LargestStageRatio = 10.0;
+            const double Rounding = 1e-9;
+
+            if (ratio <= 1.0)
+            {
+                return ratio == 1.0 ? Direct : new GearReduction(ratio, StageEfficiency);
+            }
+
+            double stages = Math.Ceiling(Math.Log(ratio) / Math.Log(LargestStageRatio) - Rounding);
+            return new GearReduction(ratio, Math.Pow(StageEfficiency, stages));
         }
 
         /// <summary>Motor speed divided by joint speed.</summary>

@@ -38,3 +38,6 @@ crashlytics-build.properties
 *.renode-lock
 
 .DS_Store
+
+# PhysX cross-check
+/Validation/PhysX/build/
