@@ -7,8 +7,11 @@ namespace Titan.Geometry
     /// <summary>Flat outlines with X to the right and Y up.</summary>
     public static class Polygon
     {
-        /// <summary>Quality of a corner that cannot be cut off, or that nobody has looked at yet.</summary>
+        /// <summary>Quality of a corner that points inwards and cannot be cut off.</summary>
         private const double NotAnEar = double.NegativeInfinity;
+
+        /// <summary>Quality of a corner that has to be looked at.</summary>
+        private const double Unknown = double.NaN;
 
         public static List<Vector2> Regular(int corners, float radius, Vector2 centre = default)
         {
@@ -146,12 +149,12 @@ namespace Titan.Geometry
                 outline = JoinHole(outline, hole);
             }
 
-            // Cutting off a corner never puts another one into a triangle, so an ear stays an ear with the same quality until one of its
-            // neighbours goes. Only the other corners have to be looked at again.
+            // Cutting off a corner never puts another one into a triangle, so a quality stays the same until one of the neighbours goes. Only
+            // corners that others were in the way of have to be looked at again.
             var qualities = new List<double>(outline.Count);
             for (int i = 0; i < outline.Count; i++)
             {
-                qualities.Add(NotAnEar);
+                qualities.Add(Unknown);
             }
 
             var triangles = new List<Vector2>(3 * outline.Count);
@@ -161,8 +164,8 @@ namespace Titan.Geometry
                 AddTriangle(triangles, outline, ear);
                 outline.RemoveAt(ear);
                 qualities.RemoveAt(ear);
-                qualities[(ear + qualities.Count - 1) % qualities.Count] = NotAnEar;
-                qualities[ear % qualities.Count] = NotAnEar;
+                qualities[(ear + qualities.Count - 1) % qualities.Count] = Unknown;
+                qualities[ear % qualities.Count] = Unknown;
             }
 
             AddTriangle(triangles, outline, 1);
@@ -200,7 +203,7 @@ namespace Titan.Geometry
             double bestQuality = NotAnEar;
             for (int i = 0; i < outline.Count; i++)
             {
-                if (qualities[i] == NotAnEar)
+                if (double.IsNaN(qualities[i]))
                 {
                     qualities[i] = EarQuality(outline, i);
                 }
@@ -221,9 +224,14 @@ namespace Titan.Geometry
             Vector2 b = outline[corner];
             Vector2 c = outline[(corner + 1) % outline.Count];
             double cross = Cross(a, b, c);
-            if (cross < -1e-14 || ContainsCorner(outline, a, b, c))
+            if (cross < -1e-14)
             {
                 return NotAnEar;
+            }
+
+            if (ContainsCorner(outline, a, b, c))
+            {
+                return Unknown;
             }
 
             // Fat triangles first: slivers shade badly.
