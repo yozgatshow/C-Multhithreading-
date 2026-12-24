@@ -39,19 +39,21 @@ namespace Titan.Tests
             JointSimulation simulation = ReferenceRig.CreateSimulation(20.0);
             ReferenceRig.StartHolding(simulation, -90.0);
             simulation.Target = JointTarget.Velocity(1.0);
-            ReferenceRig.Run(simulation, 2.0);
+            ReferenceRig.Run(simulation, 1.0);
 
-            double lowest = double.MaxValue;
-            double highest = double.MinValue;
-            for (int i = 0; i < 6300; i++)
+            // Around the turn the load changes by up to T·ω per second. An integral gain of J·ω_b² follows such a ramp with
+            // the speed error T·ω / (J·ω_b²).
+            double inertia = ReferenceRig.CreateArm().Inertia;
+            double bandwidth = JointControllerConfig.DefaultBandwidth;
+            double expectedError = ReferenceRig.HandCalculatedTorque / (inertia * bandwidth * bandwidth);
+            double largestError = 0.0;
+            for (int i = 0; i < 6500; i++)
             {
-                double velocity = simulation.Step().Velocity;
-                lowest = Math.Min(lowest, velocity);
-                highest = Math.Max(highest, velocity);
+                largestError = Math.Max(largestError, Math.Abs(simulation.Step().Velocity - 1.0));
             }
 
-            Assert.That(lowest, Is.GreaterThan(0.95));
-            Assert.That(highest, Is.LessThan(1.05));
+            Assert.That(largestError, Is.EqualTo(expectedError).Within(20).Percent);
+            Assert.That(largestError, Is.LessThan(0.065));
         }
 
         [Test]
@@ -165,6 +167,51 @@ namespace Titan.Tests
             controller.SetEnabled(true);
             BridgeDrive drive = controller.Step(JointSignals.FromPhysical(0.0, 0.0, 0.0, 24.0, 25.0), 0.001);
             Assert.That(drive.Enabled, Is.False);
+        }
+
+        /// <summary>Guards the stability margin: an earlier default bandwidth passed all other tests with only 15° of phase margin.</summary>
+        [TestCase(0.5)]
+        [TestCase(2.0)]
+        public void WrongInertiaInTheConfiguration_DoesNotDestabiliseTheLoop(double factor)
+        {
+            JointSimulation simulation = ReferenceRig.CreateSimulation(20.0);
+            JointControllerConfig right = JointControllerConfig.ForDrive(
+                simulation.Drive, ReferenceRig.CreateArm().Inertia, ReferenceRig.HandCalculatedTorque);
+            var wrong = new JointControllerConfig(
+                factor * right.Inertia, right.TorquePerAmp, right.BackEmfPerSpeed, right.WindingResistance,
+                right.MaxCurrent, right.MaxAcceleration, right.Bandwidth, right.MaxTemperature);
+            simulation.Start(0.0, wrong, JointTarget.Position(0.0, 1.5));
+
+            HoldResult result = HoldExperiment.Run(simulation, 5.0, 1.0);
+            Assert.That(Units.RadiansToDegrees(result.LargestWindowError), Is.LessThan(0.05));
+        }
+
+        [TestCase(-70.0)]
+        [TestCase(0.0)]
+        [TestCase(25.0)]
+        [TestCase(60.0)]
+        [TestCase(88.0)]
+        public void HoldingCurrent_IsQuiet(double angleDegrees)
+        {
+            JointSimulation simulation = ReferenceRig.CreateSimulation(20.0);
+            ReferenceRig.StartHolding(simulation, angleDegrees);
+            ReferenceRig.Run(simulation, 3.0);
+
+            double sum = 0.0;
+            double squares = 0.0;
+            const int Samples = 1000;
+            for (int i = 0; i < Samples; i++)
+            {
+                double current = simulation.Step().Current;
+                sum += current;
+                squares += current * current;
+            }
+
+            double mean = sum / Samples;
+            double deviation = Math.Sqrt(Math.Max(0.0, squares / Samples - mean * mean));
+
+            // The 14-bit encoder makes some ripple unavoidable. Limit: 5 % of the motor's peak current of 10 A.
+            Assert.That(deviation, Is.LessThan(0.5));
         }
     }
 }

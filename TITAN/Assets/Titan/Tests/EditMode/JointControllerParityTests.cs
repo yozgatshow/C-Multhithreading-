@@ -39,7 +39,7 @@ namespace Titan.Tests
             switch (step)
             {
                 case 0:
-                    law.Configure(new JointControllerConfig(0.58333333, 2.0, 2.0, 0.4, 10.0, 9.0, 40.0, 120.0));
+                    law.Configure(new JointControllerConfig(0.58333333, 2.0, 2.0, 0.4, 10.0, 9.0, 20.0, 120.0));
                     law.SetTarget(JointTarget.Position(0.3, 1.5));
                     law.SetEnabled(true);
                     break;

@@ -21,14 +21,14 @@ typedef struct {
 /* Configures clocks, pins and peripherals. The bridge stays off. */
 void board_init(void);
 
-/* Starts the 1 kHz timer that calls control_tick() from its interrupt. */
+/* Starts the 1 kHz control timer. */
 void board_start_control_timer(void);
 
-/* Implemented by the application. */
-void control_tick(void);
+/* Implemented by the application, called in interrupt context. The timer starts the analog conversions and calls
+ * control_sample(); control_update() follows when the conversions are complete, about 6 us later. */
+void control_sample(void);
+void control_update(const board_analog_t *analog);
 
-void board_start_analog_sampling(void);
-void board_read_analog(board_analog_t *out);
 bool board_read_encoder(float *angle);
 
 void board_drive_bridge(bool enable, float duty);

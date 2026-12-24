@@ -34,20 +34,29 @@ static volatile bool telemetry_due;
 static volatile uint32_t tick;
 static volatile uint32_t last_host_tick;
 
-/* Runs every millisecond in interrupt context. */
-void control_tick(void)
+/* The control period in progress. Only used in interrupt context. */
+static jc_inputs_t in;
+static uint32_t period_start;
+static bool update_pending;
+
+void control_sample(void)
+{
+    if (update_pending) {
+        /* The converter did not finish. Without this the last duty would stay on the motor. */
+        board_release_bridge();
+    }
+    update_pending = true;
+    period_start = board_cycles();
+    in.encoder_ok = board_read_encoder(&in.angle);
+}
+
+void control_update(const board_analog_t *analog)
 {
     static uint32_t worst_cycles;
-    const uint32_t start = board_cycles();
-
-    board_start_analog_sampling();
-    jc_inputs_t in = {0};
-    in.encoder_ok = board_read_encoder(&in.angle);
-    board_analog_t analog;
-    board_read_analog(&analog);
-    in.current = analog.current;
-    in.bus_voltage = analog.bus_voltage;
-    in.temperature = analog.temperature;
+    update_pending = false;
+    in.current = analog->current;
+    in.bus_voltage = analog->bus_voltage;
+    in.temperature = analog->temperature;
 
     if (controller.enabled && tick - last_host_tick > HOST_TIMEOUT_TICKS) {
         jc_raise_fault(&controller, JC_FAULT_HOST_TIMEOUT);
@@ -61,7 +70,7 @@ void control_tick(void)
     board_set_led(BOARD_LED_BLUE, (status & JC_STATUS_AT_TARGET) != 0u);
     board_set_led(BOARD_LED_RED, controller.faults != 0u || (status & JC_STATUS_STALLED) != 0u);
 
-    const uint32_t cycles = board_cycles() - start;
+    const uint32_t cycles = board_cycles() - period_start;
     worst_cycles = cycles > worst_cycles ? cycles : worst_cycles;
 
     tick++;
@@ -122,7 +131,7 @@ static void send_telemetry(void)
     p = hp_write_f32(p, t.bus_voltage);
     p = hp_write_f32(p, t.temperature);
     p = hp_write_f32(p, t.duty);
-    p = hp_write_u16(p, (uint16_t)(t.worst_control_cycles / (BOARD_CORE_CLOCK_HZ / 10000000u))); /* 0.1 us */
+    p = hp_write_u16(p, (uint16_t)(t.worst_control_cycles * 10u / (BOARD_CORE_CLOCK_HZ / 1000000u))); /* 0.1 us */
     p = hp_write_u16(p, (uint16_t)parser.rejected_frames);
     send(HP_MSG_TELEMETRY, payload, (uint8_t)(p - payload));
 }

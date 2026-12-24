@@ -11,19 +11,21 @@ int main(void);
 void Reset_Handler(void) __attribute__((noreturn));
 void Fault_Handler(void) __attribute__((noreturn));
 void TIM6_DAC_IRQHandler(void);
+void ADC_IRQHandler(void);
 void USART3_IRQHandler(void);
 
 typedef void (*vector_t)(void);
 
 #define CORE_VECTORS 16u
 
-/* Every entry defaults to Fault_Handler; the two used interrupts replace theirs on purpose. */
+/* Every entry defaults to Fault_Handler; the used interrupts replace theirs on purpose. */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverride-init"
 __attribute__((section(".isr_vector"), used)) static const vector_t vectors[CORE_VECTORS + DEVICE_IRQ_COUNT] = {
     [0] = (vector_t)&_stack_top,
     [1] = Reset_Handler,
     [2 ... CORE_VECTORS + DEVICE_IRQ_COUNT - 1] = Fault_Handler,
+    [CORE_VECTORS + ADC_IRQ] = ADC_IRQHandler,
     [CORE_VECTORS + USART3_IRQ] = USART3_IRQHandler,
     [CORE_VECTORS + TIM6_DAC_IRQ] = TIM6_DAC_IRQHandler,
 };

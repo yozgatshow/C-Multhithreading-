@@ -10,8 +10,11 @@ namespace Titan.Simulation.Control
     /// </summary>
     public sealed class JointControllerConfig
     {
-        /// <summary>Default closed-loop bandwidth, rad/s. See PHYSICS_MODEL.md, section 7 for the pole placement.</summary>
-        public const double DefaultBandwidth = 40.0;
+        /// <summary>
+        /// Default closed-loop bandwidth, rad/s. With the fixed speed observer of the controller this leaves a phase margin of
+        /// about 42°; 40 rad/s would leave 15° and make the motor buzz. See PHYSICS_MODEL.md, section 7.
+        /// </summary>
+        public const double DefaultBandwidth = 20.0;
 
         public JointControllerConfig(
             double inertia,

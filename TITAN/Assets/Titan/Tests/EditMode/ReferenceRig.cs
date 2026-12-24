@@ -25,13 +25,15 @@ namespace Titan.Tests
             double gearRatio = 1.0,
             double gearEfficiency = 1.0,
             double jointDamping = 0.0,
-            double timeStep = JointSimulation.DefaultTimeStep)
+            double timeStep = JointSimulation.DefaultTimeStep,
+            IJointController controller = null)
         {
             var drive = new GearedMotor(
                 DcMotorSpecification.FromPeakTorque(peakMotorTorque),
                 new GearReduction(gearRatio, gearEfficiency),
                 jointDamping);
-            return new JointSimulation(new RigidArmPlant(arm ?? CreateArm()), drive, new LocalJointController(timeStep), timeStep);
+            return new JointSimulation(
+                new RigidArmPlant(arm ?? CreateArm()), drive, controller ?? new LocalJointController(timeStep), timeStep);
         }
 
         public static void StartHolding(JointSimulation simulation, double angleDegrees = 0.0) =>

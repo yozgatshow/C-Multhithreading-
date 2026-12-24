@@ -71,6 +71,7 @@ typedef struct {
 #define NVIC_IPR ((volatile uint8_t *)0xE000E400u)
 #define DWT ((dwt_regs_t *)0xE0001000u)
 
+#define ADC_IRQ 18u
 #define USART3_IRQ 39u
 #define TIM6_DAC_IRQ 54u
 #define DEVICE_IRQ_COUNT 91u

@@ -75,11 +75,11 @@ static void write_pin(gpio_regs_t *port, uint32_t pin, bool high)
     port->BSRR = high ? 1u << pin : 1u << (pin + 16u);
 }
 
+/* Waits for at least the given number of core cycles. One round takes 3 cycles or more (SUBS 1, taken branch 2 to 4). */
 static void delay_cycles(uint32_t cycles)
 {
-    const uint32_t start = DWT->CYCCNT;
-    while (DWT->CYCCNT - start < cycles) {
-    }
+    uint32_t rounds = cycles / 3u + 1u;
+    __asm volatile("1: subs %0, #1\n   bne 1b" : "+r"(rounds) : : "cc");
 }
 
 /* 168 MHz from the 8 MHz clock the ST-LINK feeds into HSE, or from the internal 16 MHz oscillator if it is missing. */
@@ -192,13 +192,17 @@ static void init_adc(void)
     data_barrier();
 
     ADC_COMMON_CCR = 1u << 16; /* 84 MHz / 4 = 21 MHz */
-    ADC1->CR1 = 1u << 8;       /* scan */
+    ADC1->CR1 = (1u << 8) | (1u << 7); /* scan, interrupt at the end of the injected sequence */
     ADC1->SMPR2 = 2u << 9;     /* channel 3: 28 cycles */
     ADC1->SMPR1 = (2u << 0) | (2u << 9);
     /* Three injected conversions. With JL = 2 the sequencer starts at JSQ2. */
     ADC1->JSQR = (2u << 20) | (3u << 5) | (10u << 10) | (13u << 15);
     ADC1->CR2 = 1u << 0;
     delay_cycles(3u * (BOARD_CORE_CLOCK_HZ / 1000000u)); /* stabilisation time */
+
+    /* Same priority as the control timer, so that control_update() never interrupts control_sample(). */
+    NVIC_IPR[ADC_IRQ] = 1u << 4;
+    NVIC_ISER[ADC_IRQ / 32u] = 1u << (ADC_IRQ % 32u);
 }
 
 static void init_uart(void)
@@ -242,13 +246,8 @@ void board_start_control_timer(void)
 void TIM6_DAC_IRQHandler(void)
 {
     TIM6->SR = ~TIM_SR_UIF;
-    control_tick();
-}
-
-void board_start_analog_sampling(void)
-{
-    ADC1->SR = ~ADC_SR_JEOC;
     ADC1->CR2 |= ADC_CR2_JSWSTART;
+    control_sample();
 }
 
 static float adc_volts(uint32_t code)
@@ -256,13 +255,15 @@ static float adc_volts(uint32_t code)
     return ((float)code + 0.5f) * (ADC_REFERENCE_VOLTS / ADC_COUNTS);
 }
 
-void board_read_analog(board_analog_t *out)
+void ADC_IRQHandler(void)
 {
-    while ((ADC1->SR & ADC_SR_JEOC) == 0u) {
-    }
-    out->current = (adc_volts(ADC1->JDR1) - CURRENT_OFFSET_VOLTS) / CURRENT_VOLTS_PER_AMP;
-    out->bus_voltage = adc_volts(ADC1->JDR2) / BUS_DIVIDER_RATIO;
-    out->temperature = (adc_volts(ADC1->JDR3) - TEMPERATURE_OFFSET_VOLTS) / TEMPERATURE_VOLTS_PER_DEGREE;
+    ADC1->SR = ~ADC_SR_JEOC;
+    const board_analog_t analog = {
+        .current = (adc_volts(ADC1->JDR1) - CURRENT_OFFSET_VOLTS) / CURRENT_VOLTS_PER_AMP,
+        .bus_voltage = adc_volts(ADC1->JDR2) / BUS_DIVIDER_RATIO,
+        .temperature = (adc_volts(ADC1->JDR3) - TEMPERATURE_OFFSET_VOLTS) / TEMPERATURE_VOLTS_PER_DEGREE,
+    };
+    control_update(&analog);
 }
 
 static uint8_t spi_exchange(uint8_t data)

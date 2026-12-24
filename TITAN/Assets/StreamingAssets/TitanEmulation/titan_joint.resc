@@ -1,0 +1,30 @@
+:name: TITAN joint controller
+:description: STM32F429ZI firmware in lock-step with the TITAN simulation.
+
+# TITAN starts this script itself. It expects TITAN_BRIDGE_PORT and TITAN_BRIDGE_TOKEN in the environment.
+
+$elf?=$ORIGIN/titan_joint_f429zi.elf
+
+include $ORIGIN/F4Timer.cs $ORIGIN/F4Adc.cs $ORIGIN/MagneticEncoder.cs $ORIGIN/JointBoard.cs $ORIGIN/HostLink.cs
+
+mach create "titan_joint"
+machine LoadPlatformDescription $ORIGIN/nucleo_f429zi.repl
+
+# Average instruction throughput of a Cortex-M4 at 168 MHz running from flash.
+cpu PerformanceInMips 125
+
+# Virtual time follows the simulation, not the wall clock. The board stops the CPU at every simulation step itself,
+# so the scheduler only needs a coarse quantum.
+emulation SetGlobalAdvanceImmediately true
+emulation SetGlobalQuantum "0.01"
+
+logLevel 2
+
+macro reset
+"""
+    sysbus LoadELF $elf
+"""
+runMacro $reset
+
+sysbus.gpioPortF.board ConnectToHost
+start

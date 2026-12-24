@@ -43,7 +43,7 @@ static const jc_config_t strong_motor = {
     .resistance = 0.4f,
     .max_current = 10.0f,
     .max_acceleration = 9.0f,
-    .bandwidth = 40.0f,
+    .bandwidth = 20.0f,
     .max_temperature = 120.0f,
 };
 
